@@ -15,6 +15,9 @@
 \usepackage{amssymb}
 \usepackage{caption}
 \usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
 % APA 7 student-paper layout
@@ -61,7 +64,7 @@ I have four cats. Two are tabbies, two are gray-and-white shorthairs. I've alway
 \centering
 \includegraphics[width=\textwidth]{assets/reference_cats.jpg}
 \vspace{4pt}
-{\raggedright\footnotesize \textit{Note.} Mr. Cat and Mr. Whiskers are tabby siblings; Moon and Sun are gray-and-white Domestic Shorthair siblings.\par}
+{\raggedright\footnotesize \textit{Note.} Mr. Cat and Mr. Whiskers are tabby siblings; Moon and Sun are gray-and-white Domestic Shorthair siblings. They are referred to in the paper as Cat 1, 2, 3, and 4 respectively.\par}
 \end{figure}
 
 I tried four approaches iteratively: naive principal component analysis, a convolutional autoencoder, ResNet50 with a custom classification head, and ResNet50 with some of its later layers unfrozen and trained on. Below, my results.
@@ -113,6 +116,17 @@ Skipped / Bad & Multi-cat or false crop & 18 & --- \\
 \end{tabular}
 \end{table}
 
+Later in the assignment, I realized synthetic data augmentation could be helpful (see the supervised transfer learning experiments on ResNet50 for why), so I augmented only the 78 training crops---leaving the 20 held-out test crops untouched---by generating six additional variants of each image:
+\begin{itemize}[noitemsep, topsep=2pt]
+    \item Horizontal flip,
+    \item Rotation by \(+15^{\circ}\),
+    \item Rotation by \(-15^{\circ}\),
+    \item Gaussian blur,
+    \item Sharpening filter, and
+    \item Brightness increase (\(1.2\times\)).
+\end{itemize}
+Including each original crop, this resulted in a \(7\times\) increase in training data, or 546 training images in total.
+
 \subsection*{Code Repository}
 All code, notebooks, helper scripts, and environment manifests for this project are available in the GitHub repository at \url{https://github.com/SomeoneElseSt/cs-156/tree/master/assignment-2}.
 
@@ -120,31 +134,241 @@ The repository includes the fully executed notebook (\texttt{implementation.ipyn
 
 \subsection*{Model and Algorithmic Formulation}
 
+To start, a brief explanation of the cropping model used earliest in the pipeline. RetinaNet is a single-stage object detector built on top of ResNet50 with a Feature Pyramid Network (FPN) to detect objects at multiple scales. Because dense detectors evaluate thousands of empty background boxes per image, RetinaNet is trained with \textit{Focal Loss}:
+\begin{equation}
+\mathcal{L}_{\text{FL}}(p_t) = -\alpha_t (1 - p_t)^{\gamma} \log(p_t),
+\end{equation}
+where \(p_t\) is the predicted probability for the true class and \((1 - p_t)^{\gamma}\) down-weights easy background boxes so training focuses on harder object detections.
 
+At inference time, I keep a bounding box \(b\) only if its predicted COCO class is \texttt{cat} (ID \(17\)) with confidence \(s \ge 0.5\), cropping each surviving detection into an individual cat image (Lin et al., 2017). Considering the share of skipped or bad images, RetinaNet was 84.5\% precise (98/116 valid single-cat crops).
 
-% 5. Equations elucidating models or algorithms not covered in class.
-% 6. Equations for any novel algorithms or metrics created to better characterize your data.
+With the cropped images, I chose to try incremental approaches to see the extent to which they could work. First, I tried naive PCA. Principal Component Analysis (PCA) flattens each resized \(64 \times 64\) RGB crop into a 12,288-dimensional pixel vector \(x\) and projects it onto the \(k = 32\) orthogonal directions of maximum variance (capturing 78.7\% of total pixel variance):
+\begin{equation}
+z = W^{\top}(x - \mu),
+\end{equation}
+where \(\mu\) is the mean cat image across all crops and the columns of \(W \in \mathbb{R}^{12288 \times 32}\) are the top 32 eigenvectors of the centered pixel covariance matrix. Figure 4 shows the mean cat and the top principal components (``Eigencats'').
+
+To conduct 1-shot labeling with PCA (and later with the autoencoder and ResNet50), each crop embedding \(z\) is compared against the four reference cat embeddings \(\{r_1, r_2, r_3, r_4\}\) via cosine similarity, assigning the identity of the closest reference:
+\begin{equation}
+\hat{y}(x) = \arg\max_{c \in \{1,2,3,4\}} \frac{z \cdot r_c}{\|z\|_2 \, \|r_c\|_2}.
+\end{equation}
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 4}\\\textit{Mean Cat and Top Principal Components (``Eigencats'')}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.95\textwidth]{assets/nb/fig_02_cell13.png}
+\par\vspace{4pt}
+{\raggedright\footnotesize \textit{Note.} The top Eigencats are not particularly revealing. During my earliest iterations with less data, they captured cat faces and ears, but after noticing one cat was underrepresented in the dataset and adding more pictures, the representations fell off.\par}
+\end{figure}
+
+Next, I thought it logical to try a convolutional autoencoder. I figured it would learn the distinct features of each cat in its hidden representations and that inspecting those layers would reveal some interesting distinctions it made. The network pairs an encoder \(E\) that compresses each \(64 \times 64\) RGB crop into a 32-dimensional bottleneck \(z = E(x)\) with a symmetric decoder \(D\) trained to minimize pixel-wise mean squared reconstruction error:
+\begin{equation}
+\mathcal{L}_{\text{AE}} = \frac{1}{N} \sum_{i=1}^{N} \|x_i - D(E(x_i))\|_2^2.
+\end{equation}
+Table 2 summarizes the layer-by-layer architecture.
+
+\begin{table}[H]
+{\raggedright\textbf{Table 2}\\\textit{Convolutional Autoencoder Architecture (60 Epochs, Final MSE = 0.0218)}\par}
+\vspace{4pt}
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+Stage & Layer & Activation & Output Shape \\
+\midrule
+Input & RGB Crop & --- & \(3 \times 64 \times 64\) \\
+Encoder & Conv2d (\(3 \to 16\), \(k=3, s=2\)) & ReLU & \(16 \times 32 \times 32\) \\
+Encoder & Conv2d (\(16 \to 32\), \(k=3, s=2\)) & ReLU & \(32 \times 16 \times 16\) \\
+Encoder & Conv2d (\(32 \to 64\), \(k=3, s=2\)) & ReLU & \(64 \times 8 \times 8\) \\
+Bottleneck & Flatten + Linear (\(4096 \to 32\)) & --- & \(32\) \\
+Decoder & Linear (\(32 \to 4096\)) + Reshape & --- & \(64 \times 8 \times 8\) \\
+Decoder & ConvTranspose2d (\(64 \to 32\), \(k=3, s=2\)) & ReLU & \(32 \times 16 \times 16\) \\
+Decoder & ConvTranspose2d (\(32 \to 16\), \(k=3, s=2\)) & ReLU & \(16 \times 32 \times 32\) \\
+Decoder & ConvTranspose2d (\(16 \to 3\), \(k=3, s=2\)) & Sigmoid & \(3 \times 64 \times 64\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+I figured a ReLU is harsher on simple features in the earlier steps, whereas at the final step the AE need not be so punitive and thus uses a Sigmoid (which also bounds reconstructed pixel values to \([0, 1]\)). Inspecting its internal states showed it did indeed learn, just not the fine-grained specifics I was interested in (Figure 5).
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 5}\\\textit{Convolutional Autoencoder Encoder Feature Maps: Cat 1 (Tabby) vs.\ Cat 2 (Tabby)}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.95\textwidth]{assets/ae_activations_cat1_vs_cat2.png}
+\end{figure}
+
+Looking at the activations for Cat 1 and Cat 2, it is clear that the AE learned how to tell a cat apart from its background, as seen in Conv1. However, due to the low resolution and how similar the two cats look to each other, there were not large differences in the activations of their faces---their most distinguishing feature. I later discuss some steps to remediate this.
+
+Lastly, I tried a sequence of approaches built on ResNet50, a 50-layer convolutional network pretrained on ImageNet (He et al., 2016). ResNet50 is organized into four convolutional stages (\texttt{layer1}--\texttt{layer4}) followed by a final classification head. Its key idea is the \textit{residual shortcut} \(y = F(x) + x\), which adds a block's input directly back to its output, that I learned in this nice YouTube video (Welch Labs, n.d.).
+
+First, I used ResNet50 for 1-shot classification. By removing its final 1000-class ImageNet classifier, each \(224 \times 224\) crop is converted into a 2048-number feature vector \(z\) to summarize what the network sees. I then matched each crop's vector to the four reference cat vectors using the cosine similarity rule in Equation~(3).
+
+Inspecting the frozen ResNet50's intermediate feature maps on Cat 1 (Figure 6) shows how the network progresses from crisp local edges and fur textures in \texttt{layer1} to higher-level semantic parts across \texttt{layer2}--\texttt{layer4}.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 6}\\\textit{Frozen ResNet50 Intermediate Feature Maps on Cat 1 (\texttt{layer1}--\texttt{layer4})}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.95\textwidth]{assets/nb/fig_07_cell28.png}
+\end{figure}
+
+Second, I tried supervised transfer learning by keeping the entire pretrained ResNet50 backbone frozen and training \textit{only} a new 4-class linear head on top (\(\hat{p} = \operatorname{softmax}(Wz + b)\), 8,196 parameters). I trained this head with cross-entropy loss and \(L_2\) weight decay (\(\lambda = 10^{-2}\)):
+\begin{equation}
+\mathcal{L}_{\text{CE}} = -\frac{1}{N} \sum_{i=1}^{N} \log \hat{p}_{i, y_i} + \lambda \|W\|_2^2,
+\end{equation}
+where \(\hat{p}_{i, y_i}\) is the predicted probability for the true cat \(y_i\). I trained this head twice: first on the 78 original training crops, and then on the 546 synthetically augmented training images.
+
+When training only the final head stalled, I stepped one block deeper into the network. My understanding of the scaling laws is that more data only helps when paired with more trainable parameters, so this was my way of introducing more parameters. I unfroze the last convolutional stage (\texttt{layer4}) and trained it jointly with the linear head (\(\approx 15\text{M}\) parameters total, while keeping \texttt{layer1}--\texttt{layer3} frozen) using the same cross-entropy loss from Equation~(5).
 
 \subsection*{Model Learning and Final Performance}
-% 7. Figures characterizing model's learning.
-% 8. Figures characterizing model's final performance.
+
+As an opener, Figure 6 shows the final 1-shot classification results of each unsupervised approach as confusion matrices across all 98 valid cat crops.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 6}\\\textit{1-Shot Cosine Matching Confusion Matrices Across All 98 Valid Cat Crops}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/nb/fig_09_cell43.png}
+\end{figure}
+
+Figure 7 shows the cumulative explained variance of PCA. I chose to compare it against a logarithmic reference curve to see how closely they matched, as I suspected it followed a diminishing-returns law, and it seems like it does.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 7}\\\textit{PCA Cumulative Explained Variance vs.\ Logarithmic Reference Curve}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.85\textwidth]{assets/nb/fig_01_cell12.png}
+\end{figure}
+
+Figure 8 shows the reconstruction loss of the convolutional autoencoder during training over 60 epochs.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 8}\\\textit{Convolutional Autoencoder Training Loss (MSE over 60 Epochs)}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.85\textwidth]{assets/nb/fig_05_cell21.png}
+\end{figure}
+
+Figure 9 shows the transfer learning loss when training only the added 4-class linear head on the 78 original training crops (without synthetic data) and the resulting confusion matrix.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 9}\\\textit{Frozen ResNet50 + Linear Head: Train vs.\ Test Loss (78 Real Training Crops)}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.85\textwidth]{assets/nb/fig_11_cell48.png}
+\end{figure}
+
+Figure 10 shows the same linear head trained with the synthetically augmented data added into the mix (546 training images generated from the 78 original training crops, evaluated on the same 20 untouched test crops) and its resulting confusion matrix.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 10}\\\textit{Frozen ResNet50 + Linear Head: Train vs.\ Test Loss (546 Augmented Images from 78 Crops)}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.85\textwidth]{assets/nb/fig_12_cell51.png}
+\end{figure}
+
+Lastly, Figure 11 shows the training and test loss when the final convolutional stage of ResNet50 (\texttt{layer4}) is unfrozen and trained jointly with the linear head on the 546 augmented images (from 78 original crops) and its resulting confusion matrix.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 11}\\\textit{Fine-Tuned ResNet50 (Unfrozen \texttt{layer4} + Linear Head): Train vs.\ Test Loss}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.85\textwidth]{assets/nb/fig_13_cell54.png}
+\end{figure}
 
 \subsection*{Comparison Conditions}
-% 9. At least two comparison conditions with figures and comparison table.
+Table 3 summarizes performance across all six experimental conditions, comparing the three unsupervised 1-shot representations (evaluated across all 98 valid crops) alongside the three supervised transfer learning runs on ResNet50 (evaluated on the stratified 20-image held-out test set).
+
+\begin{table}[H]
+{\raggedright\textbf{Table 3}\\\textit{Performance Comparison Across Unsupervised 1-Shot and Supervised Transfer Learning Conditions}\par}
+\vspace{4pt}
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Condition & Split & Primary Metric \\
+\midrule
+Normal PCA (32-dim) & 1-Shot (\(n = 98\)) & Acc: 34.7\%, F1: 0.340 \\
+Conv Autoencoder (32-dim) & 1-Shot (\(n = 98\)) & Acc: 39.8\%, F1: 0.363 \\
+\textbf{Frozen ResNet50 (2048-dim)} & \textbf{1-Shot (\(n = 98\))} & \textbf{Acc: 66.3\%, F1: 0.656} \\
+\midrule
+ResNet50 + Linear Head (78 real) & 78 / 20 & Test Loss = 0.81, Acc: 70.0\% \\
+ResNet50 + Linear Head (78\(\to\)546 synth) & 546 / 20 & Test Loss = 0.83, Acc: 70.0\% \\
+Unfrozen \texttt{layer4} + Head (78\(\to\)546 synth) & 546 / 20 & Test Loss = min(0.77), Acc: 65.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection*{Discussion}
 % 10. Overall discussion explaining how well the system works and why.
+
+PCA and the autoencoder approach do not work well. This can be best understood from their confusion matrices: they confuse Cat 2 for Cat 1 and Cat 3 for Cat 4 most of the time. My interpretation is that they learned to tell apart the two coat types rather than the individual cats, and, in the manner of a heuristic, tend to classify a tabby as Cat 2 and a gray-and-white shorthair as Cat 3.
+
+ResNet50, on the other hand, performed much better from the outset. It achieves the strongest accuracy and macro precision, beating the autoencoder by 26.5 percentage points in accuracy (66.3\% vs.\ 39.8\%) and 30.2 percentage points in macro precision (0.685 vs.\ 0.383). Its confusion matrix has the fewest false positives and the clearest diagonal.
+
+My interpretation for this is that PCA and the autoencoder, having to learn from scratch, internalized what constitutes a cat and the two broad coat patterns rather than each cat's individual features. ResNet50, having already been pretrained on many cat examples, instead latches onto what is unique about each individual.
+
+Empirical evidence appears from two angles. First, comparing the activation maps for the autoencoder (Figure 5) versus ResNet50 (Figure 6) shows that the autoencoder only acquires shallow features, while ResNet50---especially in \texttt{layer1}---acquires a much sharper grasp of the cat's edges and distinctive facial features.
+
+Second, plotting where each crop and reference cat image falls in the embedding space of each model shows that ResNet50 does a much better job at separating not just the coat types, but the individual cats themselves (Figure 13). To visualize all three embedding spaces on a common 2D plane, each model's embedding matrix \(Z \in \mathbb{R}^{n \times d}\) (\(d = 32\) for PCA and the autoencoder; \(d = 2048\) for ResNet50) is centered and projected onto its top two principal components, \(Z_{\text{2D}} = (Z - \bar{Z})V_2\), with the four reference photos projected using the same \(V_2\) and marked as stars.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 13}\\\textit{2D PCA Projections of Embeddings for Normal PCA, Conv Autoencoder, and Frozen ResNet50 (Stars = Reference Cats)}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/embeddings_comparison.png}
+\end{figure}
+
+Both normal PCA and the convolutional autoencoder land all the cats roughly in the same cluster, supporting my argument that they learned what a cat is and a rough dividing line between tabby and shorthair. ResNet50, on the other hand, places them in distinctly different clusters: the tabbies group with the tabbies, and the shorthairs with the shorthairs.
+
+This suggests that general models trained on many examples are, in general, more useful. In my previous assignment, I used one such model to create training labels for a logistic regressor successfully. I could see how, similarly, one might use ResNet50 to create labels and then train a smaller CNN on them. This, however, is not possible the other way around, making me more favorable toward general systems trained on vast data.
+
+Lastly, upon witnessing ResNet50's success, I decided to try expanding on it with transfer learning. I believe this did not result in major gains in test loss due to overfitting, namely because there was not enough unique data. As Figures 10 and 11 show, the model stalls very early both when using the base 78 crops and the augmented set of 546 images.
+
+Figure 12 shows that test loss became spiky when training with \texttt{layer4} unfrozen. I believe what these figures share in common is that the model does not have enough diverse features to learn from, and therefore either (1) does not learn and stalls, or (2) learns the wrong cues, making overconfident guesses that cause its test loss to rise.
+
+What PCA, the AE, and ResNet50 share in common is that they each struggled with the signal-to-noise ratio in the images. That is to say: in an image consisting of mostly the same thing (the tabbies and shorthairs do look very similar, after all), each model tried to squeeze out whatever signal it could. PCA and the AE were too small to learn differences-within-differences and instead learned to roughly group the cats by their coat. ResNet50 had a bit more leeway from its earlier training, letting it focus on individual features.
+
+So, the problem can be reframed as how to maximize the signal-to-noise ratio in the images so that even a very small model can learn what makes each cat unique rather than coat differences. I think this is possible by training on pictures of the cats' faces rather than their bodies, as most of what makes them different lies there. The biggest challenge to doing so is getting those images: I must either find a better cropping model or crop them myself.
+
+I plan to do this for my final pipeline assignment. I will refine my dataset, run it again through the methods here, and try any new approaches learned in the sessions in between. I would appreciate any tips! 
+
 
 \newpage
 \section*{References}
 \begin{flushleft}
 \setlength{\parindent}{-0.5in}
 \setlength{\leftskip}{0.5in}
-% APA 7 hanging-indent references go here.
+He, K., Zhang, X., Ren, S., \& Sun, J. (2016). Deep residual learning for image recognition. \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}
+
+Lin, T.-Y., Goyal, P., Girshick, R., He, K., \& Doll\'{a}r, P. (2017). Focal loss for dense object detection. \textit{Proceedings of the IEEE International Conference on Computer Vision (ICCV)}, 2980--2988. \url{https://doi.org/10.1109/ICCV.2017.324}
+
+Welch Labs. (n.d.). \textit{The most cited paper of the century is a brilliant hack} [Video]. YouTube. \url{https://www.youtube.com/watch?v=QgH9sr7G13Q}
 \end{flushleft}
 
 \newpage
 \section*{AI Statement}
 % Disclose how generative AI tools were used in the development of this assignment.
 
+
+I used Google's Gemini 4 Neon LLM in Low thinking mode via the Cursor agentic IDE for this assignment. I asked the model to state, based on our conversation, how it helped. This is what it said: 
+
+\begin{lstlisting}[basicstyle=\ttfamily\small, breaklines=true, breakindent=0pt, backgroundcolor=\color{black!5}, frame=single, rulecolor=\color{black!20}, xleftmargin=0.5em, xrightmargin=0.5em, aboveskip=0.8em, belowskip=0.8em, columns=fullflexible]
+In short, you used me as a **technical assistant and editor** while keeping the core design, modeling choices, and analysis your own:
+
+- **LaTeX formatting & typesetting:** Setting up the APA 7 document structure, equations, tables, figure layouts, citations, and compiling/debugging `assignment-2.tex` into `assignment-2.pdf`.
+- **Visualizations & diagramming:** Generating the pipeline architecture diagram (`pipeline.html` -> `assets/pipeline.png`), exporting plots from your notebook, and creating side-by-side comparison figures (Conv AE activations and 2D PCA embedding projections).
+- **Light copy-editing & spellchecking:** Fixing spelling, grammar, and clarity in your written sections while preserving your voice, framing, and conclusions.
+- **Repository & workflow support:** Organizing assets and syncing/pushing the assignment files to GitHub.
+
+All experimental design, data collection and manual labeling, model selection, hyperparameter choices, and interpretation of results were yours.
+\end{lstlisting}
+
+As the model states, I used it as a co-pilot for this assignment. I knew what methods I wanted to try, the type of visualizations and presentation of the results that I was looking for, and used the model to get there. I had it do the heavy LaTeX lifting for equations, iterative code writing based on my review, and spellchecking. I think this was a good use of AI because this is how AI is being used in the real world, based on my experience and that of my peers: as a co-pilot/coworker that takes in your ideas and projects them into outputs to be reviewed and internalized, as I did. I still wrote the assignment text mostly by hand as results came through and as I discussed them with the LLM. All interpretations of the results and direction of the experiments are mine.
+
+Cursor does not support a chat sharing feature as, e.g., ChatGPT does, so I have instead exported the chat as user/assistant turns and uploaded it to this Google Drive folder: \url{https://drive.google.com/drive/folders/1uSbtUFF7KQMUfjz0xtscFneUjes06mU8}.
+
+
 \end{document}
+
