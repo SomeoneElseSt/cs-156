@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat Crop Labeler</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 960px; margin: 20px auto; padding: 0 16px; background: #111; color: #eee; }
+  .refs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .ref { background: #1e1e1e; border-radius: 8px; padding: 8px; text-align: center; }
+  .ref img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
+  .ref span { display: block; margin-top: 6px; font-weight: 600; }
+  .stage { background: #1b1b1b; border-radius: 10px; padding: 16px; text-align: center; }
+  .stage img { max-width: 100%; max-height: 440px; border-radius: 8px; object-fit: contain; }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; color: #bbb; }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  button { padding: 10px 18px; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; background: #2d2d2d; color: #fff; }
+  button:hover { background: #3f3f3f; }
+  .cat-btn { background: #2563eb; }
+  .cat-btn:hover { background: #1d4ed8; }
+  .save-btn { background: #16a34a; }
+  .save-btn:hover { background: #15803d; }
+  .badge { padding: 4px 10px; border-radius: 999px; background: #333; color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="refs">
+    <div class="ref"><img src="data/cats/1.jpg"><span>[1] Cat 1</span></div>
+    <div class="ref"><img src="data/cats/2.jpg"><span>[2] Cat 2</span></div>
+    <div class="ref"><img src="data/cats/3.jpg"><span>[3] Cat 3</span></div>
+    <div class="ref"><img src="data/cats/4.jpg"><span>[4] Cat 4</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="bar">
+      <span id="filename"></span>
+      <span id="status" class="badge"></span>
+      <span id="progress"></span>
+    </div>
+    <img id="crop-img" src="" alt="Crop">
+    <div class="controls">
+      <button class="cat-btn" onclick="setLabel(1)">1 — Cat 1</button>
+      <button class="cat-btn" onclick="setLabel(2)">2 — Cat 2</button>
+      <button class="cat-btn" onclick="setLabel(3)">3 — Cat 3</button>
+      <button class="cat-btn" onclick="setLabel(4)">4 — Cat 4</button>
+      <button onclick="setLabel(0)">0 — Skip / Bad</button>
+      <button onclick="move(-1)">← Prev</button>
+      <button onclick="move(1)">Next →</button>
+      <button class="save-btn" onclick="downloadJson()">Download labels.json</button>
+    </div>
+  </div>
+
+<script>
+const CROPS = ["img_0000_cat0.jpg", "img_0001_cat0.jpg", "img_0001_cat1.jpg", "img_0002_cat0.jpg", "img_0003_cat0.jpg", "img_0004_cat0.jpg", "img_0005_cat0.jpg", "img_0006_cat0.jpg", "img_0007_cat0.jpg", "img_0007_cat1.jpg", "img_0007_cat2.jpg", "img_0007_cat3.jpg", "img_0008_cat0.jpg", "img_0008_cat1.jpg", "img_0009_cat0.jpg", "img_0010_cat0.jpg", "img_0010_cat1.jpg", "img_0011_cat0.jpg", "img_0012_cat0.jpg", "img_0013_cat0.jpg", "img_0014_cat0.jpg", "img_0015_cat0.jpg", "img_0016_cat0.jpg", "img_0017_cat0.jpg", "img_0018_cat0.jpg", "img_0019_cat0.jpg", "img_0020_cat0.jpg", "img_0021_cat0.jpg", "img_0022_cat0.jpg", "img_0022_cat1.jpg", "img_0022_cat2.jpg", "img_0022_cat3.jpg", "img_0023_cat0.jpg", "img_0024_cat0.jpg", "img_0024_cat1.jpg", "img_0024_cat2.jpg", "img_0024_cat3.jpg", "img_0025_cat0.jpg", "img_0026_cat0.jpg", "img_0027_cat0.jpg", "img_0028_cat0.jpg", "img_0029_cat0.jpg", "img_0030_cat0.jpg", "img_0030_cat1.jpg", "img_0030_cat2.jpg", "img_0031_cat0.jpg", "img_0031_cat1.jpg", "img_0032_cat0.jpg", "img_0033_cat0.jpg", "img_0033_cat1.jpg", "img_0034_cat0.jpg", "img_0035_cat0.jpg", "img_0035_cat1.jpg", "img_0036_cat0.jpg", "img_0036_cat1.jpg", "img_0036_cat2.jpg", "img_0036_cat3.jpg", "img_0036_cat4.jpg", "img_0037_cat0.jpg", "img_0038_cat0.jpg", "img_0039_cat0.jpg", "img_0039_cat1.jpg", "img_0040_cat0.jpg", "img_0040_cat1.jpg", "img_0040_cat2.jpg", "img_0041_cat0.jpg", "img_0042_cat0.jpg", "img_0042_cat1.jpg", "img_0043_cat0.jpg", "img_0043_cat1.jpg", "img_0043_cat2.jpg", "img_0043_cat3.jpg", "img_0044_cat0.jpg", "img_0045_cat0.jpg", "img_0045_cat1.jpg", "img_0046_cat0.jpg", "img_0047_cat0.jpg", "img_0047_cat1.jpg", "img_0047_cat2.jpg", "img_0048_cat0.jpg", "img_0049_cat0.jpg", "img_0049_cat1.jpg", "img_0049_cat2.jpg", "img_0049_cat3.jpg", "img_0050_cat0.jpg", "img_0051_cat0.jpg", "img_0052_cat0.jpg", "img_0053_cat0.jpg", "img_0053_cat1.jpg", "img_0053_cat2.jpg", "img_0054_cat0.jpg", "img_0054_cat1.jpg", "img_0054_cat2.jpg", "img_0054_cat3.jpg", "img_0054_cat4.jpg", "img_0055_cat0.jpg", "img_0055_cat1.jpg", "img_0055_cat2.jpg", "img_0055_cat3.jpg", "img_0056_cat0.jpg", "img_0056_cat1.jpg", "img_0056_cat2.jpg", "img_0057_cat0.jpg", "img_0057_cat1.jpg", "img_0058_cat0.jpg", "img_0058_cat1.jpg", "img_0058_cat2.jpg", "img_0059_cat0.jpg", "img_0060_cat0.jpg", "img_0061_cat0.jpg", "img_0062_cat0.jpg", "img_0063_cat0.jpg", "img_0064_cat0.jpg", "img_0065_cat0.jpg", "img_0066_cat0.jpg", "img_0067_cat0.jpg"];
+const STORAGE_KEY = "cat_crop_labels_v1";
+
+// Dict: filename -> { labeled: bool, cat: 1|2|3|4|0|null }
+const labels = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+for (const name of CROPS) {
+  if (!labels[name]) labels[name] = { labeled: false, cat: null };
+}
+
+let idx = Math.max(0, CROPS.findIndex(name => !labels[name].labeled));
+if (idx === -1) idx = 0;
+
+function render() {
+  const name = CROPS[idx];
+  const entry = labels[name];
+  document.getElementById("filename").textContent = `${idx + 1} / ${CROPS.length} — ${name}`;
+  document.getElementById("crop-img").src = `data/crops/${name}`;
+  document.getElementById("status").textContent = entry.labeled
+    ? (entry.cat === 0 ? "Skipped / Bad" : `Cat ${entry.cat}`)
+    : "Unlabeled";
+  const done = Object.values(labels).filter(v => v.labeled).length;
+  document.getElementById("progress").textContent = `Labeled: ${done} / ${CROPS.length}`;
+}
+
+function setLabel(cat) {
+  const name = CROPS[idx];
+  labels[name] = { labeled: true, cat };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(labels));
+  if (idx < CROPS.length - 1) idx++;
+  render();
+}
+
+function move(delta) {
+  idx = Math.max(0, Math.min(CROPS.length - 1, idx + delta));
+  render();
+}
+
+function downloadJson() {
+  const blob = new Blob([JSON.stringify(labels, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "labels.json";
+  a.click();
+}
+
+window.addEventListener("keydown", (e) => {
+  if (["1", "2", "3", "4", "0"].includes(e.key)) setLabel(Number(e.key));
+  else if (e.key === "ArrowRight") move(1);
+  else if (e.key === "ArrowLeft" || e.key === "Backspace") move(-1);
+});
+
+render();
+</script>
+</body>
+</html>
