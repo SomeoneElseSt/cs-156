@@ -1,55 +1,147 @@
-\documentclass[stu,12pt,floatsintext]{apa7}
+\documentclass[12pt,letterpaper]{article}
 
-\usepackage[american]{babel}
-\usepackage{csquotes}
-\usepackage[natbibapa]{apacite}
-
-\usepackage{amsmath,amssymb}
+\usepackage[margin=1in,headheight=15pt,headsep=0.35in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{ragged2e}
+\usepackage{indentfirst}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{booktabs}
-\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
 
-\title{Individual Cat Identification from Personal Photos Using a Siamese Network Pipeline}
-\author{\mbox{}}
-\authorsaffiliations{Minerva University}
-\course{CS156: Machine Learning}
-\professor{Professor Watson}
-\duedate{December 2, 2026}
+% APA 7 student-paper layout
+\doublespacing
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\setlength{\RaggedRightParindent}{0.5in}
+\setlength{\emergencystretch}{1.5em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\titleformat{\section}{\normalfont\normalsize\bfseries\centering}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{0pt}
+\titlespacing*{\subsection}{0pt}{0pt}{0pt}
+
+\newcommand{\assignmenttitle}{Individual Cat Identification from Personal Photos Using Unsupervised Representations and Transfer Learning}
 
 \begin{document}
+\RaggedRight
 
-\maketitle
-
-\section{Overview}
-% 1. High-level explanation of the clever thing you're trying to do (1-2 paragraphs, optional 1-2 images).
-
-\section{Pipeline Architecture}
-% 2. A clear pipeline diagram (1 image).
-
-\section{Data Ingestion and Preprocessing}
-% 3. An explanation of what the data is and how it was ingested and preprocessed (1-2 paragraphs).
-
-\section{Code Repository}
-% 4. A link to a well-organized and documented GitHub repository containing all code and at least one executed notebook.
-
-\section{Model and Algorithmic Formulation}
-% 5. Equations elucidating models or algorithms not covered in class (e.g., Siamese networks, triplet loss).
-% 6. Equations for any novel algorithms or metrics created to better characterize the data.
-
-\section{Model Learning and Final Performance}
-% 7. Figures characterizing the model's learning (1-2 figures, ~1 paragraph explanation).
-% 8. Figures characterizing the model's final performance (1-2 figures, ~1 paragraph explanation).
-
-\section{Comparison Conditions}
-% 9. At least two comparison conditions -- alternative models or approaches (1-2 figures, 1 table comparing results, ~1-2 paragraphs per condition).
-
-\section{Discussion}
-% 10. Overall discussion explaining how well the system works and why these results were obtained (2-3 paragraphs).
+\begin{center}
+\vspace*{0.5in}
+\textbf{\assignmenttitle}\par
+\vspace{\baselineskip}
+Minerva University\par
+CS156: Machine Learning\par
+Prof. Watson\par
+December 3, 2026\par
+\end{center}
 
 \newpage
-\nocite{*}
-\bibliographystyle{apacite}
-\bibliography{references}
+\section*{\assignmenttitle}
+
+\subsection*{Overview}
+% 1. High-level explanation of the clever thing you're trying to do (1-2 paragraphs, optional 1-2 images).
+
+I have four cats. Two are tabbies, two are gray-and-white shorthairs. I've always found it funny that, e.g., Google Photos and Apple Photos do a terrible job at telling them apart. I often get notifications of ``moments'' featuring one of the four that then turns out to only show pictures of its sibling (the tabbies and shorthairs are each siblings). In this assignment, I set out to build a classification system that can tell them apart.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 1}\\\textit{Reference Photographs of the Four Individual Cats Used in This Study}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/reference_cats.jpg}
+\vspace{4pt}
+{\raggedright\footnotesize \textit{Note.} Mr. Cat and Mr. Whiskers are tabby siblings; Moon and Sun are gray-and-white Domestic Shorthair siblings.\par}
+\end{figure}
+
+I tried four approaches iteratively: naive principal component analysis, a convolutional autoencoder, ResNet50 with a custom classification head, and ResNet50 with some of its later layers unfrozen and trained on. Below, my results.
+
+\subsection*{Pipeline Architecture}
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 2}\\\textit{End-to-End Cat Identification Pipeline Architecture}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth,height=0.84\textheight,keepaspectratio]{assets/pipeline.png}
+\end{figure}
+
+\subsection*{Data Ingestion and Preprocessing}
+% 3. An explanation of what the data is and how it was ingested and preprocessed (1-2 paragraphs).
+
+The data consists of pictures of my cats from my camera roll. I tried to maintain a roughly even split for each cat, though I found that most of my pictures are group photos containing more than one cat.
+
+The images first have their location and EXIF metadata stripped. Second, they pass through RetinaNet, a ResNet-based object detector used for cropping. The model is asked to single out all the cats in each picture, resulting in 116 crops (this model is explained later below).
+
+I subsequently labeled each picture with which cat was in it by hand using a simple dashboard I made with AI (Figure 3).
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 3}\\\textit{Custom Manual Labeling Interface}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.92\textwidth]{assets/Labeller.png}
+\end{figure}
+
+After labeling, I had the following counts for each cat (Table 1). Eighteen crops were either incorrect detections or contained multiple overlapping cats and were skipped, leaving 98 valid single-cat crops.
+
+\begin{table}[H]
+{\raggedright\textbf{Table 1}\\\textit{Ground-Truth Class Distribution of Extracted Cat Crops}\par}
+\vspace{4pt}
+\centering
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Class & Coat Pattern & Count & Share of Valid Crops \\
+\midrule
+Cat 1 & Tabby (sibling pair) & 30 & 30.6\% \\
+Cat 2 & Tabby (sibling pair) & 21 & 21.4\% \\
+Cat 3 & Gray-and-white bicolor & 28 & 28.6\% \\
+Cat 4 & Gray-and-white bicolor & 19 & 19.4\% \\
+\midrule
+\textbf{Valid Total} & & \textbf{98} & \textbf{100.0\%} \\
+Skipped / Bad & Multi-cat or false crop & 18 & --- \\
+\textbf{All Crops} & & \textbf{116} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Code Repository}
+All code, notebooks, helper scripts, and environment manifests for this project are available in the GitHub repository at \url{https://github.com/SomeoneElseSt/cs-156/tree/master/assignment-2}.
+
+The repository includes the fully executed notebook (\texttt{implementation.ipynb}) with all intermediate outputs and plots, the manual labeling dashboard (\texttt{labeler.html}), the pipeline diagram source (\texttt{pipeline.html}), and the \texttt{uv} dependency files (\texttt{pyproject.toml} and \texttt{uv.lock}). Raw personal photos in \texttt{data/} are excluded via \texttt{.gitignore}.
+
+\subsection*{Model and Algorithmic Formulation}
+
+
+
+% 5. Equations elucidating models or algorithms not covered in class.
+% 6. Equations for any novel algorithms or metrics created to better characterize your data.
+
+\subsection*{Model Learning and Final Performance}
+% 7. Figures characterizing model's learning.
+% 8. Figures characterizing model's final performance.
+
+\subsection*{Comparison Conditions}
+% 9. At least two comparison conditions with figures and comparison table.
+
+\subsection*{Discussion}
+% 10. Overall discussion explaining how well the system works and why.
+
+\newpage
+\section*{References}
+\begin{flushleft}
+\setlength{\parindent}{-0.5in}
+\setlength{\leftskip}{0.5in}
+% APA 7 hanging-indent references go here.
+\end{flushleft}
 
 \newpage
 \section*{AI Statement}
