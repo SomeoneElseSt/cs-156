@@ -1,0 +1,37 @@
+{
+ "model": "gpt-6.3-astra",
+ "accuracy": 0.796,
+ "labels": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "confusion_matrix": [
+  [
+   16,
+   9,
+   4,
+   1
+  ],
+  [
+   4,
+   17,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   26,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   19
+  ]
+ ],
+ "note": "Transcribed from the saved notebook output (report + confusion matrix figure); per-image predictions were not persisted. Do not rerun the API loop."
+}

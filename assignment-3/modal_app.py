@@ -153,6 +153,7 @@ def finetune(epochs=5, reset_layer4=False, seed=0):
     model.fc = nn.Identity()
     for name, p in model.named_parameters():
         p.requires_grad = name.startswith("layer4")
+    model.layer4.train()   # layer4 BatchNorm adapts; layer1-3 stay frozen in eval()
     if reset_layer4:
         for block in model.layer4.children():
             for sub in block.modules():
@@ -176,7 +177,9 @@ def finetune(epochs=5, reset_layer4=False, seed=0):
 
     @torch.no_grad()
     def accuracy():
+        model.eval()       # score with the statistics as they stand
         hits = [(head(model(x)).argmax(1) == y) for x, y in batches(test_idx, y_test, shuffle=False)]
+        model.layer4.train()
         return torch.cat(hits).float().mean().item()
 
     log(f"epoch 0: test acc {accuracy():.4f} (head only, before training)", handle)

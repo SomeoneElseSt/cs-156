@@ -151,6 +151,14 @@ def schedule_compile():
 
 def save_chunk(index, text):
     with lock:
+        # never overwrite edits made outside the editor: reload instead
+        if TEX.exists() and TEX.read_text() != state["disk_text"]:
+            disk = TEX.read_text()
+            state["chunks"] = disk.split(SEPARATOR)
+            state["disk_text"] = disk
+            state["disk_mtime"] = TEX.stat().st_mtime
+            state["version"] += 1
+            return {"ok": False, "error": "file changed on disk - reload the page and redo the edit"}
         if index < 0 or index >= len(state["chunks"]):
             return {"ok": False, "error": "index out of range"}
         if state["chunks"][index] == text:
@@ -436,7 +444,9 @@ function isPlumbing(text) {
   const head = text.trimStart();
   if (head.startsWith('\\\\section') || head.startsWith('\\\\subsection') || head.startsWith('\\\\subsubsection')) return false;
   const lines = text.split('\\n').map(line => line.trim()).filter(Boolean);
-  const allCode = lines.every(line => line.startsWith('%') || line.startsWith('\\\\'));
+  // a line is code only if it is nothing but LaTeX commands
+  const bareCommand = line => /^(\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^{}]*\})?\s*)+$/.test(line);
+  const allCode = lines.every(line => line.startsWith('%') || bareCommand(line));
   let stripped = text.replace(/(^|[^\\\\])%.*/g, '$1');
   let previous;
   do {

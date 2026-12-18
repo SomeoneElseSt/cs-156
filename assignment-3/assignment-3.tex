@@ -82,23 +82,82 @@ Most of my attempts were only mildly successful. I found that pretrained feature
 
 
 \subsection*{Pipeline Architecture}
-% Full pipeline diagram (Figure 1): ingestion -> scaling -> backbone/AE -> probe/head -> interpretation.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 2}\\\textit{End-to-End Pipeline Architecture}\par}
+\vspace{4pt}
+\centering
+\includegraphics[height=0.80\textheight,keepaspectratio]{assets/pipeline.png}
+\end{figure}
+\clearpage
 
 \subsection*{Data Ingestion and Preprocessing}
-% 2. What the data is and how it was ingested and preprocessed.
-% - Personal set: 98 labeled crops of the four cats (from A2).
-% - Scaled set: public individual-cat datasets (e.g. ICW 82,791 images / 19,877 cats;
-%   Cat Individual Images 13,536 images / 518 cats).
-% - Cropping, resizing, splits, identity-disjoint protocol, augmentation.
+
+This dataset is great in that it's huge. However, due to how the authors designed it, it doesn't work for supervised learning, as labels do not repeat across the training and test sets. Therefore, I decided to undo this by ignoring the official split altogether: I pool all 82,791 images into a single object, keeping each image's identity label (1 identity = 1 unique cat in the dataset), and draw my own splits from that pool. Concretely, I sample identities and split each identity's images 75\% into training and 25\% into testing, so that the same cat appears on both sides.
+
+I thought it a good idea to visualize some of the images as they come out of the dataset (Figure 3), and then after the standard ResNet50 processing, because the latter usually crops in the center, which might cut off important information.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 3}\\\textit{Twenty Random ICW Images as Shipped}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/nb_sample_raw.png}
+\end{figure}
+
+Running these same 20 images through \texttt{ResNet50\_Weights.DEFAULT.transforms()}---which resizes to 256, crops in the center to 224 and normalizes---shows that this sometimes cuts parts of the image that carry important information, such as a cat's face (Figure 4).
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 4}\\\textit{The Same Twenty Images After Standard ResNet50 Preprocessing}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/nb_sample_standard.png}
+\end{figure}
+
+To avoid this, I paste each image onto a black square canvas before resizing (Figure 5): keeping the image's proportions lets that square be resized to 224 without cutting anything off, and conveniently the dataset's background is already black, so the padding blends in. This rescaling does lower the effective resolution, but that is expected, especially considering ResNet compresses the image anyway.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 5}\\\textit{Center Crop Versus Padding on the Worst Aspect Ratio in a Shard}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.88\textwidth]{assets/nb_pad_demo.png}
+\end{figure}
+
+For my own four cats I reuse the 98 labeled crops from the previous assignment. Those are already tight around a single cat, so padding would only shrink them and I keep the standard resize-and-center-crop transform there instead. The four reference photos (one per cat) serve as the matching gallery.
 
 \subsection*{Code Repository}
-% GitHub link + what is in the repo (notebooks, scripts, uv manifests).
+All code, notebooks, helper scripts and environment manifests for this project are available in the GitHub repository at \url{https://github.com/SomeoneElseSt/cs-156/tree/master/assignment-3} (or click \href{https://github.com/SomeoneElseSt/cs-156/tree/master/assignment-3}{\underline{here}}).
+
+The repository includes the executed notebook (\texttt{implementation.ipynb}) with all intermediate outputs and plots, the pipeline diagram source (\texttt{pipeline.html}), the Modal training app (\texttt{modal\_app.py}), and the source of this report (\texttt{assignment-3.tex}). Dataset caches and personal photos in \texttt{data/} are excluded via \texttt{.gitignore}.
 
 \subsection*{Model and Algorithmic Formulation}
-% 3. The models and the math behind them.
-% - Backbone features (ResNet50 supervised vs. DINOv2/DINOv3 self-supervised).
-% - Probe / classification head (logistic regression, LDA, prototypes).
-% - Equations for each: convolutions, latent bottleneck, loss functions, probe objective.
+
+\textbf{ResNet50.} ResNet50 is a 50-layer convolutional network pretrained on ImageNet (He et al., 2016), organized into four convolutional stages (\texttt{layer1}--\texttt{layer4}) followed by a classification head. Its key contribution was using a \textit{residual stream},
+\begin{equation}
+y = \mathcal{F}(x) + x,
+\end{equation}
+which adds a block's input directly back to its output. For every image I take the globally pooled output of \texttt{layer4} as a 2048-dimensional embedding $z$, discarding the classifier.
+
+\textbf{The probe.} A linear probe asks how much of the identity is already linearly readable from the embedding $z$. It is a single softmax layer on top of frozen features,
+\begin{equation}
+\hat{p}_c = \frac{\exp(w_c^\top z + b_c)}{\sum_{c'} \exp(w_{c'}^\top z + b_{c'})},
+\end{equation}
+trained with cross-entropy and $L_2$ regularization,
+\begin{equation}
+\mathcal{L}_{\mathrm{CE}} = -\frac{1}{N} \sum_{i=1}^{N} \log \hat{p}_{i, y_i} + \lambda \lVert W \rVert_2^2 .
+\end{equation}
+Because the backbone is frozen, the probe has only $2048 \times C$ parameters and cannot overfit the way fine-tuning can, so whatever accuracy it reaches is a lower bound on the information carried by $z$. I will evaluate it on a closed-set split, holding out 25\% of each cat's images.
+
+\textbf{Transfer recipes on top of ResNet50.} In my previous assignment I said I'd try to further train ResNet50 on cat classification. Here, I'm holding layers 1-3 fixed (as I believe these hold shape and edge detection rather than high-level cat distinctions, which are baked in later). I train layer 4 with the same loss as in (3). The head is updated and optimized with AdamW. I try this twice: on layer 4 as it shipped, and on layer 4 ablated and reset to a random initialization. I chose to do this to test whether the pretrained weights matter a lot for this task. I also ran a one-shot nearest-match baseline, where each crop is assigned to its closest reference photo by cosine similarity, as shown in Equation~(4).
+
+\begin{equation}
+\hat{y}(x) = \arg\max_{c \in \{1, \dots, 4\}} \frac{z \cdot r_c}{\lVert z \rVert_2 \, \lVert r_c \rVert_2}.
+\end{equation}
+
+\textbf{VLM baseline.} Last, I've recently read that OpenAI's GPT-6.3 Astra is quite good at visual understanding, so I thought it fun to run it against all of my original images: the prompt hands it the four reference photos and asks it to label an unseen crop. I calculated its accuracy as the share of crops it labels with the correct cat,
+\begin{equation}
+\mathrm{acc} = \frac{1}{N} \sum_{i=1}^{N} \mathbf{1}\left[\hat{y}_i = y_i\right],
+\end{equation}
+where $\hat{y}_i$ is the label the model gives crop $i$ and $y_i$ the true one.
 
 \subsection*{Novel Technique: Interpretability at Scale}
 % 4. The novel technique, described and explained properly (diagrams + equations).
