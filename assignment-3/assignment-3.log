@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.1)  18 DEC 2026 13:52
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.1)  18 DEC 2026 14:07
 entering extended mode
  \write18 enabled.
  %&-line parsing enabled.
@@ -667,50 +667,52 @@ Package pdftex.def Info: assets/nb_pad_demo.png  used on input line 122.
 
 [7 <./assets/nb_sample_standard.png>] [8 <./assets/nb_pad_demo.png>] [9]
 [10]
-<assets/fig_base_confusion.png, id=83, 303.534pt x 274.626pt>
+<assets/fig_base_confusion.png, id=81, 303.534pt x 274.626pt>
 File: assets/fig_base_confusion.png Graphic file (type png)
 <use assets/fig_base_confusion.png>
-Package pdftex.def Info: assets/fig_base_confusion.png  used on input line 185.
+Package pdftex.def Info: assets/fig_base_confusion.png  used on input line 187.
 
 (pdftex.def)             Requested size: 258.36668pt x 233.76004pt.
- [11 <./assets/fig_base_confusion.png>]
-<assets/fig_pretrained_learning.png, id=91, 686.565pt x 274.626pt>
+ [11]
+<assets/fig_pretrained_learning.png, id=89, 686.565pt x 274.626pt>
 File: assets/fig_pretrained_learning.png Graphic file (type png)
 <use assets/fig_pretrained_learning.png>
 Package pdftex.def Info: assets/fig_pretrained_learning.png  used on input line
- 194.
+ 196.
 (pdftex.def)             Requested size: 469.75502pt x 187.89977pt.
-<assets/fig_random_learning.png, id=92, 686.565pt x 274.626pt>
+ [12 <./assets/fig_base_confusion.png>]
+<assets/fig_random_learning.png, id=96, 686.565pt x 274.626pt>
 File: assets/fig_random_learning.png Graphic file (type png)
 <use assets/fig_random_learning.png>
-Package pdftex.def Info: assets/fig_random_learning.png  used on input line 201
+Package pdftex.def Info: assets/fig_random_learning.png  used on input line 203
 .
 (pdftex.def)             Requested size: 469.75502pt x 187.89977pt.
- [12 <./assets/fig_pretrained_learning.png> <./assets/fig_random_learning.png>]
-<assets/fig_astra_confusion.png, id=101, 303.534pt x 274.626pt>
+ [13 <./assets/fig_pretrained_learning.png> <./assets/fig_random_learning.png>]
+<assets/fig_astra_confusion.png, id=107, 303.534pt x 274.626pt>
 File: assets/fig_astra_confusion.png Graphic file (type png)
 <use assets/fig_astra_confusion.png>
-Package pdftex.def Info: assets/fig_astra_confusion.png  used on input line 230
+Package pdftex.def Info: assets/fig_astra_confusion.png  used on input line 235
 .
 (pdftex.def)             Requested size: 258.36668pt x 233.76004pt.
- [13] [14 <./assets/fig_astra_confusion.png>]
-<assets/fig_cka.png, id=115, 939.51pt x 274.626pt>
+ [14 <./assets/fig_astra_confusion.png>]
+<assets/fig_cka.png, id=114, 939.51pt x 274.626pt>
 File: assets/fig_cka.png Graphic file (type png)
 <use assets/fig_cka.png>
-Package pdftex.def Info: assets/fig_cka.png  used on input line 257.
+Package pdftex.def Info: assets/fig_cka.png  used on input line 262.
 (pdftex.def)             Requested size: 469.75502pt x 137.31265pt.
-<assets/fig_ig.png, id=116, 1011.78pt x 245.718pt>
+ [15 <./assets/fig_cka.png>]
+<assets/fig_ig.png, id=122, 1011.78pt x 245.718pt>
 File: assets/fig_ig.png Graphic file (type png)
 <use assets/fig_ig.png>
-Package pdftex.def Info: assets/fig_ig.png  used on input line 266.
+Package pdftex.def Info: assets/fig_ig.png  used on input line 271.
 (pdftex.def)             Requested size: 469.75502pt x 114.0852pt.
- [15 <./assets/fig_cka.png> <./assets/fig_ig.png>] [16] [17]
-LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 2
-99.
+ [16 <./assets/fig_ig.png>] [17] [18]
+LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 3
+06.
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/psnfss/ts1ptm.fd
 File: ts1ptm.fd 2001/06/04 font definitions for TS1/ptm.
-) [18]
+) [19]
 (./assignment-3.aux)
  ***********
 LaTeX2e <2025-11-01>
@@ -720,13 +722,13 @@ Package rerunfilecheck Info: File `assignment-3.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 15022 strings out of 467525
- 234382 string characters out of 5418983
+ 15023 strings out of 467525
+ 234389 string characters out of 5418983
  654330 words of memory out of 5000000
  43674 multiletter control sequences out of 15000+600000
  662953 words of font info for 102 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 75i,12n,79p,949b,573s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,12n,79p,949b,596s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb
 ></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb>
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></
@@ -738,10 +740,10 @@ exlive/2026/texmf-dist/fonts/type1/urw/symbol/usyr.pfb></usr/local/texlive/2026
 /fonts/type1/urw/times/utmb8a.pfb></usr/local/texlive/2026/texmf-dist/fonts/typ
 e1/urw/times/utmr8a.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/urw/tim
 es/utmri8a.pfb>
-Output written on assignment-3.pdf (18 pages, 8173783 bytes).
+Output written on assignment-3.pdf (19 pages, 8174994 bytes).
 PDF statistics:
- 203 PDF objects out of 1000 (max. 8388607)
- 136 compressed objects within 2 object streams
- 41 named destinations out of 1000 (max. 500000)
+ 209 PDF objects out of 1000 (max. 8388607)
+ 141 compressed objects within 2 object streams
+ 42 named destinations out of 1000 (max. 500000)
  71 words of extra memory for PDF output out of 10000 (max. 10000000)
 

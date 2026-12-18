@@ -131,7 +131,9 @@ The repository includes the executed notebook (\texttt{implementation.ipynb}) wi
 
 In order to speed up training of my model, I got two GPUs on the compute platform Modal: two NVIDIA A10 GPUs that I used for training the models, which I describe below. As Modal doesn't accept Jupyter notebooks, I asked my AI model to handle all the overhead in setting this up, from which it made the \texttt{modal\_app.py} artifact (more on this in the AI statement).
 
-\subsection*{Model and Algorithmic Formulation}
+\subsection*{Model and Algorithmic Formulation}Okay now I'm reading the model and algorithmic formulation. For the proof should we run the linear? Prove again but on the models that were trained, because with this idea of it being a lower bound on the information carry, maybe it would be good to compare those things.
+
+Now I'm not asking you to do that or to implement that but what do you think? I feel like the whole paper is kind of around the paper but it's not a very fundamental thing if that makes sense. I just wanted to make sense of the way that it's included so that would be a good idea.
 
 \textbf{ResNet50.} ResNet50 is a 50-layer convolutional network pretrained on ImageNet (He et al., 2016), organized into four convolutional stages (\texttt{layer1}--\texttt{layer4}) followed by a classification head. Its key contribution was using a \textit{residual stream},
 \begin{equation}
@@ -149,17 +151,17 @@ trained with cross-entropy and $L_2$ regularization,
 \end{equation}
 Because the backbone is frozen, the probe has only $2048 \times C$ parameters and cannot overfit the way fine-tuning can, so whatever accuracy it reaches is a lower bound on the information carried by $z$. I will evaluate it on a closed-set split, holding out 25\% of each cat's images.
 
-\textbf{Transfer recipes on top of ResNet50.} In my previous assignment I said I'd try to further train ResNet50 on cat classification. Here, I'm holding layers 1-3 fixed (as I believe these hold shape and edge detection rather than high-level cat distinctions, which are baked in later). I train layer 4 with the same loss as in (3). The head is updated and optimized with AdamW. I try this twice: on layer 4 as it shipped, and on layer 4 ablated and reset to a random initialization. I chose to do this to test whether the pretrained weights matter a lot for this task. I also ran a one-shot nearest-match baseline, where each crop is assigned to its closest reference photo by cosine similarity, as shown in Equation~(4).
+\textbf{Transfer recipes on top of ResNet50.} In my previous assignment I said I'd try to further train ResNet50 on individual cat classification. Here, I'm holding layers 1-3 fixed (as I believe these hold shape and edge detection rather than high-level cat distinctions, which are baked in later). I train layer 4 with the same loss as in (3). The head is updated and optimized with AdamW (Loshchilov \& Hutter, 2019). I try this twice: on layer 4 as it shipped, and on layer 4 ablated and reset to a random initialization. I chose to do this to test whether the pretrained weights matter a lot for this task. I also ran a one-shot nearest-match baseline, where each crop is assigned to its closest reference photo by cosine similarity, as shown in Equation~(4).
 
 \begin{equation}
 \hat{y}(x) = \arg\max_{c \in \{1, \dots, 4\}} \frac{z \cdot r_c}{\lVert z \rVert_2 \, \lVert r_c \rVert_2}.
 \end{equation}
 
-\textbf{Looking inside ResNet.} I apply three tools to the same 500-identity split to see what's going on inside the network. First, per-layer probes: the same linear probe from Equations~(2) and~(3), but fitted separately on the pooled output of each stage $z^{(\ell)}$, $\ell \in \{1, \dots, 4\}$, which shows at which depth identity becomes linearly decodable. Second, centered kernel alignment (CKA) compares two representation matrices $X$ and $Y$ (in this case the same images after having gone through the base, layer4-trained and layer4-ablated networks pairwise) by how well their Gram matrices agree after centering the columns:
+\textbf{Looking inside ResNet.} I apply three tools to the same 500-identity split to see what's going on inside the network. First, per-layer probes: the same linear probe from Equations~(2) and~(3), but fitted separately on the pooled output of each stage $z^{(\ell)}$, $\ell \in \{1, \dots, 4\}$, which shows at which depth identity becomes linearly decodable. Second, centered kernel alignment (CKA) compares two representation matrices $X$ and $Y$ (in this case the same images after having gone through the base, layer 4 trained and layer 4 ablated networks pairwise) by how well their Gram matrices agree after centering the columns:
 \begin{equation}
 \mathrm{CKA}(X, Y) = \frac{\lVert X^\top Y \rVert_F^2}{\lVert X^\top X \rVert_F \, \lVert Y^\top Y \rVert_F},
 \end{equation}
-where 1 means the two representations differ only by rotation or scaling, and 0 means they are unrelated. As I understand it, CKA serves as a proxy for the similarity between how two networks see an image, using the cosine similarity between the two matrices. I expect the biggest difference between the base and layer4-trained networks versus the layer4-ablated network, which will have changed its later representations the most. Third, Integrated Gradients, which attributes a prediction back to the pixels that influenced it most by integrating the gradient along the path from a baseline $x'$ (a black image, which in this case matches the masked background) to the input,
+where 1 means the two representations differ only by rotation or scaling, and 0 means they are unrelated. As I understand it, CKA serves as a proxy for the similarity between how two networks see an image, using the cosine similarity between the two matrices. I expect the biggest difference between the base and layer 4 trained networks versus the layer 4 ablated network, which will have changed its later representations the most. Third, Integrated Gradients, which attributes a prediction back to the pixels that influenced it most by integrating the gradient along the path from a baseline $x'$ (a black image, which in this case matches the masked background) to the input,
 \begin{equation}
 \mathrm{IG}_i(x) = (x_i - x'_i) \int_0^1 \frac{\partial f\left(x' + \alpha (x - x')\right)}{\partial x_i} \, d\alpha,
 \end{equation}
@@ -185,7 +187,7 @@ As a reference, Figure 6 shows the confusion matrix of the frozen ResNet50 on my
 \includegraphics[width=0.55\textwidth]{assets/fig_base_confusion.png}
 \end{figure}
 
-Fine-tuning layer4 on ICW does not transfer back to my cats. Both runs reach around 30\% closed-set accuracy over ICW's 19,877 identities (31.9\% when layer4 is trained as shipped, 29.5\% when it is reinitialized first), but on the personal set they fall to 49.0\% and 36.7\% (Figures 7 and 8) - both below the frozen ResNet50 baseline. The loss curves show why: the training loss drops to $10^{-3}$ within about 20 epochs and stays there, so the network memorized the cats in the dataset, while ICW test accuracy stalls near 30\% from roughly epoch 30 onward. The trained layer4 is specializing to ICW identities rather than learning general cat features that would carry over.
+Fine-tuning layer 4 on ICW does not transfer back to my cats. Both runs reach around 30\% closed-set accuracy over ICW's 19,877 identities (31.9\% when layer 4 is trained as shipped, 29.5\% when it is reinitialized first), but on the personal set they fall to 49.0\% and 36.7\% (Figures 7 and 8) - both below the frozen ResNet50 baseline. The loss curves show why: the training loss drops to $10^{-3}$ within about 20 epochs and stays there, so the network memorized the cats in the dataset, while ICW test accuracy stalls near 30\% from roughly epoch 30 onward. The trained layer 4 is specializing to ICW identities rather than learning general cat features that would carry over.
 
 \begin{figure}[H]
 {\raggedright\textbf{Figure 7}\\\textit{Layer4-Trained Model: Training Loss and Personal-Set Confusion Matrix}\par}
@@ -210,18 +212,21 @@ Fine-tuning layer4 on ICW does not transfer back to my cats. Both runs reach aro
 Backbone & Accuracy & Macro $F_1$ \\
 \midrule
 Frozen ResNet50 & \textbf{66.3\%} & \textbf{0.656} \\
-Layer4 trained & 49.0\% & 0.395 \\
-Layer4 ablated (random init) & 36.7\% & 0.353 \\
+Layer 4 trained & 49.0\% & 0.395 \\
+Layer 4 ablated (random init) & 36.7\% & 0.353 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+The drop is not uniform across classes. The shorthairs suffer most: Cat 4 is never predicted by the layer 4 trained model (all 19 of its crops are labeled Cat 3), and the ablated model's confusion matrix is visibly more spread out - its errors scatter across all four classes - even though its overall accuracy is only twelve points below the trained one. Overall accuracy hides  difference entirely.
+
 
 
 \subsection*{Comparison Conditions}
 % Apples-to-apples comparison of everything tried so far, as in A2:
 % - ResNet50 + probes vs. DINOv2 vs. DINOv3
 % - A2 personal-data numbers vs. scaled-data numbers (same metric, same protocol)
-As a first result, I ran GPT-6.3 Astra on the personal set. Given the four reference photos and one crop at a time, it reached an accuracy of 79.6\% (78 of 98 crops), well above the frozen ResNet50 nearest-match baseline of 66.3\%. It was strongest on the gray-and-white pair, with an $F_1$ of 0.897 for Cat 3 and 0.950 for Cat 4, and weakest on the tabbies, where it split Cat 1 almost evenly: 16 correct, 9 labeled as Cat 2 and 4 as Cat 3. Cat 2 was its second-weakest class ($F_1$ 0.708), mostly because 4 of its 21 crops were labeled Cat 1. In other words, the model rarely confuses a tabby with a shorthair; almost all of its errors are between siblings of the same coat type, which, interestingly, is the same distinction that the small CNN also found hardest.
+As a first result, I ran GPT-6.3 Astra on the personal set. Given the four reference photos and one crop at a time, it reached an accuracy of 79.6\% (78 of 98 crops), well above the frozen ResNet50 nearest-match baseline of 66.3\%. It was strongest on the gray-and-white pair, with an $F_1$ of 0.897 for Cat 3 and 0.950 for Cat 4, and weakest on the tabbies, where it split Cat 1 almost evenly: 16 correct, 9 labeled as Cat 2 and 4 as Cat 3. Cat 2 was its second-weakest class ($F_1$ 0.708), mostly because 4 of its 21 crops were labeled Cat 1. In other words, the model rarely confuses a tabby with a shorthair; almost all of its errors are between siblings of the same coat type, which, interestingly, is the same distinction that the small CNN also found hardest. Perhaps this is due to some information gain issue or ceiling from the reference images. 
 
 \begin{figure}[H]
 {\raggedright\textbf{Figure 9}\\\textit{GPT-6.3 Astra Confusion Matrix on the Personal Set}\par}
@@ -231,7 +236,7 @@ As a first result, I ran GPT-6.3 Astra on the personal set. Given the four refer
 \end{figure}
 
 
-\textbf{Looking inside the networks.} The per-layer probes (Table 3) show that identity information concentrates in the later stages: layer1 reaches only 16.8\%, layer2 37.0\%, layer3 43.9\%, and layer4 43.0\% on the base network. Fine-tuning layer4 raises its probe accuracy to 54.8\%, and re-initializing it first raises it further to 65.0\%. That last number needs care: both fine-tuned backbones saw all 19,877 identities during training, including the 500 probed here, so part of their layer4 advantage is memorization rather than a better representation.
+\textbf{Looking inside the networks.} The per-layer probes (Table 3) show that identity information concentrates in the later stages: layer1 reaches only 16.8\%, layer2 37.0\%, layer3 43.9\%, and layer 4 43.0\% on the base network. Fine-tuning layer 4 raises its probe accuracy to 54.8\%, and re-initializing it first raises it further to 65.0\%. That last number needs care: both fine-tuned backbones saw all 19,877 identities during training, including the 500 probed here, so part of their layer 4 advantage is memorization rather than a better representation.
 
 \begin{table}[H]
 {\raggedright\textbf{Table 3}\\\textit{Per-Stage Linear-Probe Accuracy (500 Identities, 75/25 Split)}\par}
@@ -239,16 +244,16 @@ As a first result, I ran GPT-6.3 Astra on the personal set. Given the four refer
 \centering
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Backbone & layer1 & layer2 & layer3 & layer4 \\
+Backbone & layer1 & layer2 & layer3 & layer 4 \\
 \midrule
 Frozen ResNet50 & 16.8\% & 37.0\% & 43.9\% & 43.0\% \\
-Layer4 trained & 16.8\% & 37.0\% & 43.9\% & 54.8\% \\
-Layer4 ablated & 16.8\% & 37.0\% & 43.9\% & 65.0\% \\
+Layer 4 trained & 16.8\% & 37.0\% & 43.9\% & 54.8\% \\
+Layer 4 ablated & 16.8\% & 37.0\% & 43.9\% & 65.0\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-CKA (Figure 10) tells a complementary story. Layers 1--3 are identical across models, while layer4 diverges from the base network about equally whether it was trained (0.33) or ablated first (0.32), and the two fine-tuned models still agree with each other at 0.50. Re-initializing layer4 didn't make the final representation different from the base one than ordinary fine-tuning did, contrary to what I believed would happen. 
+CKA (Figure 10) tells a complementary story. Layers 1--3 are identical across models, while layer 4 diverges from the base network about equally whether it was trained (0.33) or ablated first (0.32), and the two fine-tuned models still agree with each other at 0.50. Re-initializing layer 4 didn't make the final representation different from the base one than ordinary fine-tuning did, contrary to what I believed would happen. 
 
 \begin{figure}[H]
 {\raggedright\textbf{Figure 10}\\\textit{CKA Between Backbones, Stage by Stage}\par}
@@ -257,7 +262,7 @@ CKA (Figure 10) tells a complementary story. Layers 1--3 are identical across mo
 \includegraphics[width=\textwidth]{assets/fig_cka.png}
 \end{figure}
 
-Integrated Gradients is interestingly informative. In Figure 11, the match between one Cat 1 crop and its reference photo happens due to the cat's ears and fur texture rather than their face, counterintuitively. The ablated model is especially noisy. Looking cl
+Integrated Gradients is interestingly informative. In Figure 11, the match between one Cat 1 crop and its reference photo happens due to the cat's ears and fur texture rather than their face, counterintuitively. The ablated model is especially noisy. Looking closely, the tabbies do have a mark in their ear due to a vaccination, but at this resolution it'd be strange if that stood out. 
 
 \begin{figure}[H]
 {\raggedright\textbf{Figure 11}\\\textit{Integrated Gradients for a Cat 1 Match, Base vs.\ Trained vs.\ Ablated}\par}
@@ -284,6 +289,8 @@ The report is unsatisfyingly conclusive. Training the model further seems to hav
 He, K., Zhang, X., Ren, S., \& Sun, J. (2016). Deep residual learning for image recognition. \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}
 
 Hu, Z., Shang, Y., Yang, H., Hu, Q., \& Li, Y. (2026). \textit{MeowID: A dual-expert retrieval system for individual cat identification} [Dataset: Individual Cats in the Wild]. Hugging Face. \url{https://huggingface.co/datasets/RicePasteM/ICW}
+
+Loshchilov, I., \& Hutter, F. (2019). Decoupled weight decay regularization. \textit{International Conference on Learning Representations (ICLR)}. \url{https://arxiv.org/abs/1711.05101}
 
 Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., Gray, S., Radford, A., Wu, J., \& Amodei, D. (2020). \textit{Scaling laws for neural language models}. arXiv. \url{https://arxiv.org/abs/2001.08361}
 

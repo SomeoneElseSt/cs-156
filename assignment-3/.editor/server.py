@@ -482,10 +482,17 @@ function render(chunks) {
     editor.append(box);
     boxes[index] = {box, area, status: head.querySelector('.status'), index, text};
     const draft = localStorage.getItem('draft-' + index);
-    if (draft !== null && draft !== text) {   // text that never reached the server
-      area.value = draft;
-      box.classList.add('dirty');
-      boxes[index].status.textContent = 'draft restored';
+    if (draft !== null) {
+      try {
+        const saved = JSON.parse(draft);
+        if (saved.base === text) {            // the chunk is unchanged since the draft: restore it
+          area.value = saved.value;
+          box.classList.add('dirty');
+          boxes[index].status.textContent = 'draft restored';
+        } else {
+          localStorage.removeItem('draft-' + index);   // stale draft: the file moved on
+        }
+      } catch (e) { localStorage.removeItem('draft-' + index); }
     }
     area.addEventListener('input', () => onInput(index));
     area.addEventListener('blur', () => onInput(index, true));
@@ -571,7 +578,7 @@ makeSplitter('split2', 'editor', 'editorWidth', 300, 1600);
 
 function onInput(index, immediate) {
   const entry = boxes[index];
-  localStorage.setItem('draft-' + index, entry.area.value);   // survives a wipe or reload
+  localStorage.setItem('draft-' + index, JSON.stringify({base: entry.text, value: entry.area.value}));   // survives a wipe or reload
   entry.box.classList.add('dirty');
   entry.status.textContent = 'editing…';
   clearTimeout(sendTimers[index]);
