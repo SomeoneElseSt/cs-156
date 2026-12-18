@@ -48,3 +48,6 @@ mlruns/
 
 # Shared datasets
 /data/
+
+# Assignment 3 caches and personal data
+*/data/

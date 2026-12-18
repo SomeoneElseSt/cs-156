@@ -1,0 +1,137 @@
+\documentclass[12pt,letterpaper]{article}
+
+\usepackage[margin=1in,headheight=15pt,headsep=0.35in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{ragged2e}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+% APA 7 student-paper layout
+\doublespacing
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\setlength{\RaggedRightParindent}{0.5in}
+\setlength{\emergencystretch}{1.5em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\titleformat{\section}{\normalfont\normalsize\bfseries\centering}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{0pt}
+\titlespacing*{\subsection}{0pt}{0pt}{0pt}
+
+% TODO: provisional title - final wording depends on the design choices still open
+% (scale-up dataset, transfer learning recipes, interpretability vs. style transfer).
+\newcommand{\assignmenttitle}{Individual Cat Identification at Scale: Transfer Learning and Interpretable Features}
+
+\begin{document}
+\RaggedRight
+
+\begin{center}
+\vspace*{0.5in}
+\textbf{\assignmenttitle}\par
+\vspace{\baselineskip}
+Minerva University\par
+CS156: Machine Learning\par
+Prof. Watson\par
+December 17, 2026\par
+\end{center}
+
+\newpage
+\section*{\assignmenttitle}
+
+\subsection*{Overview}
+In my previous assignment, I designed a cat classification pipeline for my four cats (Figure 1). Consumer photo apps (e.g., Google Photos, Apple Photos) have long struggled to tell them apart: sometimes they compile montages labeled with one cat's name that actually show its sibling. I am building a classifier that can tell them apart better than these apps do.
+
+Concretely, given an input image $I$ containing cats $C$, I aim to minimize the number of wrongly classified cats.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 1}\\\textit{Reference Photographs of the Four Cats Used in This Study}\par}
+\vspace{4pt}
+\centering
+\includegraphics[height=5.6cm]{assets/cat1.jpg}\hfill
+\includegraphics[height=5.6cm]{assets/cat2.jpg}\hfill
+\includegraphics[height=5.6cm]{assets/cat3.jpg}\hfill
+\includegraphics[height=5.6cm]{assets/cat4.jpg}
+\par\vspace{4pt}
+{\raggedright\footnotesize \textit{Note.} Cats 1 and 2 are tabby siblings; Cats 3 and 4 are gray-and-white Domestic Shorthair siblings.\par}
+\end{figure}
+
+Most of my attempts were only mildly successful. I found that pretrained features worked best: a frozen ResNet50 with one-shot nearest vector matching reached 66.3\% accuracy (F1 0.656) across all 98 crops, while a supervised head trained on top of it reached 70.0\% on 20 held-out crops. In this assignment I extend this work. Noticing that pretrained networks performed best, I try different transfer learning recipes on ResNet50 (He et al., 2016): (1) a probe on top of frozen ResNet50 features, (2) fine-tuning later layers, and (3) ablating later layers. I do this using the Individual Cats in the Wild (ICW) dataset (Hu et al., 2026), which consists of 19,877 individual cats distributed across 82,791 images. I then perform an interpretability analysis on the best-performing method to understand exactly what it learned in order to tell cats apart.
+
+% 1. High-level explanation of the clever thing you're trying to do (1-2 paragraphs, optional 1-2 images).
+% Hook: four cats, siblings that look alike, consumer photo apps can't tell them apart.
+% This assignment: same task as A2, but scaled to a public cat-identity dataset,
+% transfer learning at scale, and interpretability
+% of the learned features.
+
+
+\subsection*{Pipeline Architecture}
+% Full pipeline diagram (Figure 1): ingestion -> scaling -> backbone/AE -> probe/head -> interpretation.
+
+\subsection*{Data Ingestion and Preprocessing}
+% 2. What the data is and how it was ingested and preprocessed.
+% - Personal set: 98 labeled crops of the four cats (from A2).
+% - Scaled set: public individual-cat datasets (e.g. ICW 82,791 images / 19,877 cats;
+%   Cat Individual Images 13,536 images / 518 cats).
+% - Cropping, resizing, splits, identity-disjoint protocol, augmentation.
+
+\subsection*{Code Repository}
+% GitHub link + what is in the repo (notebooks, scripts, uv manifests).
+
+\subsection*{Model and Algorithmic Formulation}
+% 3. The models and the math behind them.
+% - Backbone features (ResNet50 supervised vs. DINOv2/DINOv3 self-supervised).
+% - Probe / classification head (logistic regression, LDA, prototypes).
+% - Equations for each: convolutions, latent bottleneck, loss functions, probe objective.
+
+\subsection*{Novel Technique: Interpretability at Scale}
+% 4. The novel technique, described and explained properly (diagrams + equations).
+% - Current draft: probe-weighted class activation map vs. Grad-CAM (Selvaraju et al., 2017).
+% - Alternatives from feedback: LIME, style transfer.
+% - Equations: CAM, Grad-CAM weights (global-average-pooled gradients), LIME local surrogate.
+
+\subsection*{Model Learning and Final Performance}
+% Training protocol, hyperparameters, CV, and final metrics (CE, accuracy, top-k).
+% Results tables and figures.
+
+\subsection*{Comparison Conditions}
+% Apples-to-apples comparison of everything tried so far, as in A2:
+% - ResNet50 + probes vs. DINOv2 vs. DINOv3
+% - A2 personal-data numbers vs. scaled-data numbers (same metric, same protocol)
+
+\subsection*{Discussion}
+% What scaled, what did not, what the interpretability maps reveal,
+% limitations (breed vs. identity labels, non-commercial data license), and takeaways.
+
+\newpage
+\section*{References}
+% APA 7, hanging indent (same block as A2).
+\begin{flushleft}
+\setlength{\parindent}{-0.5in}
+\setlength{\leftskip}{0.5in}
+He, K., Zhang, X., Ren, S., \& Sun, J. (2016). Deep residual learning for image recognition. \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}
+
+Hu, Z., Shang, Y., Yang, H., Hu, Q., \& Li, Y. (2026). \textit{MeowID: A dual-expert retrieval system for individual cat identification} [Dataset: Individual Cats in the Wild]. Hugging Face. \url{https://huggingface.co/datasets/RicePasteM/ICW}
+\end{flushleft}
+
+\newpage
+\section*{AI Statement}
+% Disclose how generative AI tools were used in the development of this assignment.
+
+\end{document}

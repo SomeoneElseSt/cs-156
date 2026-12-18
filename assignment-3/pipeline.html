@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS156 Assignment 3 Pipeline Architecture (Planned)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  body {
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  svg {
+    width: 100%;
+    max-width: 820px;
+    height: auto;
+    background: #ffffff;
+  }
+  .group-box { fill: #e6eaef; stroke: #5a6577; stroke-width: 1.5; rx: 8; }
+  .group-title { font-size: 14.5px; font-weight: 700; fill: #1f2937; }
+  .node { fill: #ffffff; stroke: #5a6577; stroke-width: 1.4; rx: 6; }
+  .node-accent { fill: #f8fafc; stroke: #2563eb; stroke-width: 1.8; rx: 6; }
+  .node-open { fill: #fffbeb; stroke: #bf8700; stroke-width: 1.6; stroke-dasharray: 5 3; rx: 6; }
+  .node-title { font-size: 13.5px; font-weight: 700; fill: #111827; text-anchor: middle; }
+  .node-sub { font-size: 12px; fill: #4b5563; text-anchor: middle; }
+  .metric { font-size: 12.5px; font-weight: 700; fill: #1d4ed8; text-anchor: middle; }
+  .cyl-body { fill: #ffffff; stroke: #5a6577; stroke-width: 1.4; }
+  .edge { fill: none; stroke: #374151; stroke-width: 1.6; marker-end: url(#arrow); }
+  .edge-plain { fill: none; stroke: #374151; stroke-width: 1.6; }
+  .edge-dashed { fill: none; stroke: #2563eb; stroke-width: 1.6; stroke-dasharray: 5 3; marker-end: url(#arrow-blue); }
+  .edge-label { font-size: 11.5px; fill: #374151; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<svg viewBox="0 0 820 1110" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#374151"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <!-- ==================== STAGE 1: DATA ==================== -->
+  <rect class="group-box" x="16" y="12" width="788" height="198"/>
+  <text class="group-title" x="32" y="36">1. Data Ingestion &amp; Preprocessing</text>
+
+  <rect class="node" x="44" y="54" width="340" height="70"/>
+  <text class="node-title" x="214" y="79">Personal Set (Assignment 2)</text>
+  <text class="node-sub" x="214" y="99">camera roll → RetinaNet crops</text>
+  <text class="node-sub" x="214" y="117">98 labeled crops · 4 cats</text>
+
+  <rect class="node" x="436" y="54" width="340" height="70"/>
+  <text class="node-title" x="606" y="79">ICW (Hu et al., 2026)</text>
+  <text class="node-sub" x="606" y="99">82,791 images · 19,877 cats</text>
+  <text class="node-sub" x="606" y="117">pre-cropped · identity-disjoint</text>
+
+  <path class="edge-plain" d="M 214 124 L 214 140 L 410 140"/>
+  <path class="edge-plain" d="M 606 124 L 606 140 L 410 140"/>
+  <path class="edge" d="M 410 140 L 410 156"/>
+
+  <rect class="node-accent" x="120" y="158" width="580" height="44"/>
+  <text class="node-title" x="410" y="177">Unified Loader</text>
+  <text class="node-sub" x="410" y="194">resize 224 · normalize · identity-disjoint train / val / test</text>
+
+  <path class="edge" d="M 410 210 L 410 240"/>
+
+  <!-- ==================== STAGE 2: REPRESENTATIONS ==================== -->
+  <rect class="group-box" x="16" y="242" width="788" height="250"/>
+  <text class="group-title" x="32" y="266">2. Representations</text>
+  <text class="node-sub" x="32" y="286" style="text-anchor:start;">frozen features first: one embedding per image, cached before any training</text>
+
+  <rect class="node-accent" x="110" y="300" width="260" height="94"/>
+  <text class="node-title" x="240" y="326">ResNet50 (frozen)</text>
+  <text class="node-sub" x="240" y="346">ImageNet · He et al., 2016</text>
+  <text class="node-sub" x="240" y="364">layer4 → 2048-d</text>
+  <text class="node-sub" x="240" y="382">supervised baseline</text>
+
+  <rect class="node" x="450" y="300" width="260" height="94"/>
+  <text class="node-title" x="580" y="326">ResNet50 (layer3–4 tuned)</text>
+  <text class="node-sub" x="580" y="346">small LR · early stopping</text>
+  <text class="node-sub" x="580" y="364">late blocks unfrozen</text>
+  <text class="node-sub" x="580" y="382">transfer learning</text>
+
+  <path class="edge" d="M 240 394 L 240 416"/>
+  <path class="edge" d="M 580 394 L 580 416"/>
+
+  <rect class="node-accent" x="120" y="418" width="580" height="50"/>
+  <text class="node-title" x="410" y="438">Embeddings z ∈ ℝᵈ</text>
+  <text class="node-sub" x="410" y="456">one vector per image · cached to .npz for fast probing</text>
+
+  <path class="edge" d="M 410 468 L 410 522"/>
+
+  <!-- ==================== STAGE 3: TRANSFER RECIPES ==================== -->
+  <rect class="group-box" x="16" y="524" width="788" height="296"/>
+  <text class="group-title" x="32" y="548">3. Transfer Recipes &amp; Evaluation</text>
+  <text class="node-sub" x="32" y="568" style="text-anchor:start;">every recipe scored on the same cached embeddings and the same splits</text>
+
+  <rect class="node" x="44" y="584" width="220" height="110"/>
+  <text class="node-title" x="154" y="610">Linear Probe / k-NN</text>
+  <text class="node-sub" x="154" y="630">logistic regression</text>
+  <text class="node-sub" x="154" y="648">prototype matching</text>
+  <text class="node-sub" x="154" y="666">no backbone updates</text>
+  <text class="node-sub" x="154" y="684">cheapest · most data-efficient</text>
+
+  <rect class="node" x="300" y="584" width="220" height="110"/>
+  <text class="node-title" x="410" y="610">Fine-tune layer3–4</text>
+  <text class="node-sub" x="410" y="630">small learning rate</text>
+  <text class="node-sub" x="410" y="648">early stopping</text>
+  <text class="node-sub" x="410" y="666">unfreeze late blocks only</text>
+  <text class="node-sub" x="410" y="684">if the probe plateaus</text>
+
+  <rect class="node" x="556" y="584" width="220" height="110"/>
+  <text class="node-title" x="666" y="610">Ablate Later Layers</text>
+  <text class="node-sub" x="666" y="630">drop channels / blocks</text>
+  <text class="node-sub" x="666" y="648">Δ accuracy per ablation</text>
+  <text class="node-sub" x="666" y="666">causal evidence</text>
+  <text class="node-sub" x="666" y="684">feeds the interpretation</text>
+
+  <path class="edge" d="M 154 694 L 154 714"/>
+  <path class="edge" d="M 410 694 L 410 714"/>
+  <path class="edge" d="M 666 694 L 666 714"/>
+
+  <rect class="node-accent" x="120" y="716" width="580" height="56"/>
+  <text class="node-title" x="410" y="738">Evaluation</text>
+  <text class="node-sub" x="410" y="756">top-1 / top-5 retrieval · cross-entropy · personal-set accuracy</text>
+
+  <path class="edge" d="M 410 772 L 410 850"/>
+
+  <!-- ==================== STAGE 4: INTERPRETABILITY ==================== -->
+  <rect class="group-box" x="16" y="852" width="788" height="246"/>
+  <text class="group-title" x="32" y="876">4. Interpretability (novel technique)</text>
+  <text class="node-sub" x="32" y="896" style="text-anchor:start;">explain the best recipe: where does the evidence for a match come from?</text>
+
+  <rect class="node-accent" x="44" y="912" width="220" height="94"/>
+  <text class="node-title" x="154" y="938">Probe-Weighted CAM</text>
+  <text class="node-sub" x="154" y="958">probe weights × layer4 maps</text>
+  <text class="node-sub" x="154" y="976">no gradients needed</text>
+  <text class="node-sub" x="154" y="994">our method</text>
+
+  <rect class="node" x="300" y="912" width="220" height="94"/>
+  <text class="node-title" x="410" y="938">Grad-CAM (2017)</text>
+  <text class="node-sub" x="410" y="958">global-avg pooled gradients</text>
+  <text class="node-sub" x="410" y="976">class-discriminative maps</text>
+  <text class="node-sub" x="410" y="994">reference method</text>
+
+  <rect class="node-open" x="556" y="912" width="220" height="94"/>
+  <text class="node-title" x="666" y="938">LIME (optional?)</text>
+  <text class="node-sub" x="666" y="958">local surrogate model</text>
+  <text class="node-sub" x="666" y="976">perturb-and-observe</text>
+  <text class="node-sub" x="666" y="994">suggested by feedback</text>
+
+  <path class="edge" d="M 154 1006 L 154 1022"/>
+  <path class="edge" d="M 410 1006 L 410 1022"/>
+  <path class="edge" d="M 666 1006 L 666 1022"/>
+
+  <rect class="node-accent" x="120" y="1024" width="580" height="52"/>
+  <text class="node-title" x="410" y="1046">What drives a match?</text>
+  <text class="node-sub" x="410" y="1064">regions · embedding directions · failure modes</text>
+</svg>
+
+</body>
+</html>

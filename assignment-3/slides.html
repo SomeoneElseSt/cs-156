@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS156 Lightning Talk</title>
+<style>
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #1c2530;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 1600px;
+    height: 900px;
+    box-sizing: border-box;
+    padding: 80px 110px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    page-break-after: always;
+    position: relative;
+  }
+  .slide:last-child { page-break-after: auto; }
+  .slide1 {
+    flex-direction: row;
+    gap: 100px;
+  }
+  .classes {
+    display: grid;
+    grid-template-columns: repeat(2, 240px);
+    gap: 34px 34px;
+  }
+  .class {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .class img {
+    width: 240px;
+    height: 300px;
+    object-fit: cover;
+    display: block;
+  }
+  .matrix img {
+    width: 540px;
+    display: block;
+  }
+  .class span {
+    font-size: 20px;
+    letter-spacing: 0.02em;
+    color: #3d4a57;
+  }
+  .idea {
+    display: flex;
+    flex-direction: row;
+    gap: 80px;
+    align-items: center;
+    justify-content: center;
+  }
+  .idea figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .idea .ours img,
+  .idea .reference img {
+    height: 500px;
+    display: block;
+  }
+  .idea figcaption {
+    font-size: 17px;
+    color: #7a8794;
+    letter-spacing: 0.02em;
+  }
+</style>
+</head>
+<body>
+
+<!-- Slide 1: the four individuals. Spoken: four cats, two tabby siblings, two shorthair siblings. -->
+<section class="slide slide1">
+  <div class="classes">
+    <figure class="class"><img src="assets/cat1.jpg" alt=""><span>Cat 1</span></figure>
+    <figure class="class"><img src="assets/cat2.jpg" alt=""><span>Cat 2</span></figure>
+    <figure class="class"><img src="assets/cat3.jpg" alt=""><span>Cat 3</span></figure>
+    <figure class="class"><img src="assets/cat4.jpg" alt=""><span>Cat 4</span></figure>
+  </div>
+  <figure class="matrix">
+    <img src="assets/confusion_resnet.png" alt="">
+  </figure>
+</section>
+
+<!-- Slide 2: the idea. Spoken: hide one patch at a time, watch the score move, paint the result. -->
+<section class="slide idea">
+  <figure class="ours">
+    <img src="assets/idea.png" alt="">
+    <figcaption>activation map</figcaption>
+  </figure>
+  <figure class="reference">
+    <img src="assets/reference_gradcam.jpg" alt="">
+    <figcaption>Grad-CAM · Selvaraju et al., 2017</figcaption>
+  </figure>
+</section>
+
+</body>
+</html>
