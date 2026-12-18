@@ -149,8 +149,11 @@ def schedule_compile():
     compile_timer.start()
 
 
-def save_chunk(index, text):
+def save_chunk(index, text, original=None):
     with lock:
+        # the box must still match what it was rendered from, or the edit is stale
+        if original is not None and state["chunks"][index] != original:
+            return {"ok": False, "error": "stale: reload the page, your box is out of date"}
         # never overwrite edits made outside the editor: reload instead
         if TEX.exists() and TEX.read_text() != state["disk_text"]:
             disk = TEX.read_text()
@@ -478,6 +481,12 @@ function render(chunks) {
     box.append(head, area);
     editor.append(box);
     boxes[index] = {box, area, status: head.querySelector('.status'), index, text};
+    const draft = localStorage.getItem('draft-' + index);
+    if (draft !== null && draft !== text) {   // text that never reached the server
+      area.value = draft;
+      box.classList.add('dirty');
+      boxes[index].status.textContent = 'draft restored';
+    }
     area.addEventListener('input', () => onInput(index));
     area.addEventListener('blur', () => onInput(index, true));
     area.addEventListener('dblclick', () => area.blur());
@@ -562,6 +571,7 @@ makeSplitter('split2', 'editor', 'editorWidth', 300, 1600);
 
 function onInput(index, immediate) {
   const entry = boxes[index];
+  localStorage.setItem('draft-' + index, entry.area.value);   // survives a wipe or reload
   entry.box.classList.add('dirty');
   entry.status.textContent = 'editing…';
   clearTimeout(sendTimers[index]);
@@ -571,9 +581,11 @@ function onInput(index, immediate) {
 async function send(index) {
   const entry = boxes[index];
   entry.status.textContent = 'saving…';
-  const res = await fetch('/api/chunk', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({index, text: entry.area.value})});
+  const res = await fetch('/api/chunk', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({index, text: entry.area.value, original: entry.text})});
   const data = await res.json();
-  if (!data.ok) { entry.status.textContent = 'error'; return; }
+  if (!data.ok) { entry.status.textContent = 'stale - reload'; return; }
+  entry.text = entry.area.value;
+  localStorage.removeItem('draft-' + index);
   entry.box.classList.remove('dirty');
   entry.status.textContent = data.changed ? 'saved ' + new Date().toLocaleTimeString() : 'unchanged';
 }
@@ -1087,7 +1099,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length", 0))
         payload = json.loads(self.rfile.read(length) or b"{}")
-        self.send_json(save_chunk(int(payload["index"]), str(payload["text"])))
+        self.send_json(save_chunk(int(payload["index"]), str(payload["text"]), payload.get("original")))
 
 
     def do_DELETE(self):

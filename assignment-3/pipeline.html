@@ -25,12 +25,12 @@
   .panel-title { font-size: 17px; font-weight: 700; fill: #1f2937; letter-spacing: 0.2px; }
   .name { font-size: 15px; font-weight: 700; fill: #1f2937; text-anchor: middle; }
   .name-left { font-size: 15px; font-weight: 700; fill: #1f2937; }
+  .label { font-size: 14px; font-weight: 700; fill: #1f2937; text-anchor: middle; }
   .muted { font-weight: 400; fill: #64748b; }
   .caption { font-size: 13px; fill: #4b5563; text-anchor: middle; }
-  .caption-accent { font-size: 13px; font-weight: 700; fill: #2563eb; text-anchor: middle; }
   .cyl { fill: #ffffff; stroke: #64748b; stroke-width: 1.5; }
   .hex { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; }
-  .glyph { fill: none; stroke: #2563eb; stroke-width: 2; stroke-linecap: round; }
+  .glyph { fill: none; stroke: #2563eb; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .model { fill: #ffffff; stroke: #64748b; stroke-width: 1.5; }
   .model-accent { fill: #ffffff; stroke: #2563eb; stroke-width: 2.2; }
   .group { fill: none; stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 5 4; }
@@ -38,14 +38,13 @@
   .chip-text { font-size: 13px; fill: #1e40af; text-anchor: middle; }
   .edge { fill: none; stroke: #64748b; stroke-width: 1.7; marker-end: url(#arrow); }
   .stage-edge { fill: none; stroke: #2563eb; stroke-width: 2.2; marker-end: url(#arrow-accent); }
-  .question { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; }
-  .question-text { font-size: 15px; font-style: italic; fill: #1f2937; }
   .legend-text { font-size: 12.5px; fill: #4b5563; }
+  .legend-strong { font-weight: 700; fill: #1f2937; }
 </style>
 </head>
 <body>
 
-<svg viewBox="0 0 820 936" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 820 1172" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
@@ -58,206 +57,242 @@
       <path class="cyl" d="M -62 -20 L -62 20 A 62 8 0 0 0 62 20 L 62 -20 Z"/>
       <ellipse class="cyl" cx="0" cy="-20" rx="62" ry="8"/>
     </g>
-    <!-- compute step: hexagon centred on (0,0) -->
+    <!-- compute step: hexagon centred on (0,0), 54 tall -->
     <path id="hex" class="hex" d="M 0 -27 L 23.4 -13.5 L 23.4 13.5 L 0 27 L -23.4 13.5 L -23.4 -13.5 Z"/>
   </defs>
 
   <!-- ==================== 1. DATA ==================== -->
-  <rect class="panel" x="16" y="16" width="788" height="248" rx="12"/>
+  <rect class="panel" x="16" y="16" width="788" height="470" rx="12"/>
   <circle class="badge" cx="44" cy="41" r="12"/>
   <text class="badge-num" x="44" y="46">1</text>
   <text class="panel-title" x="66" y="47">Data</text>
 
-  <!-- ICW row -->
-  <use href="#db" x="130" y="104"/>
-  <text class="name" x="130" y="113">ICW</text>
-  <text class="caption" x="130" y="150">82.8k imgs · 19.9k cats</text>
+  <!-- sources -->
+  <use href="#db" x="250" y="104"/>
+  <text class="name" x="250" y="113">ICW</text>
+  <text class="caption" x="250" y="150">(Individual Cats in the Wild)</text>
+  <text class="caption" x="250" y="168">82,791 imgs · 19,877 cats</text>
 
-  <path class="edge" d="M 196 104 L 270 104"/>
+  <use href="#db" x="570" y="104"/>
+  <text class="name" x="570" y="113">Personal</text>
+  <text class="caption" x="570" y="150">(own labeled crops)</text>
+  <text class="caption" x="570" y="168">98 imgs · 4 cats</text>
 
-  <use href="#hex" x="300" y="104"/>
-  <rect x="292" y="96" width="16" height="16" rx="2" class="glyph"/>
-  <text class="caption" x="300" y="150">pad 224²</text>
+  <path class="edge" d="M 250 178 L 250 193"/>
+  <path class="edge" d="M 570 178 L 570 193"/>
 
-  <path class="edge" d="M 328 104 L 402 104"/>
+  <!-- ICW preprocessing: pad to square -->
+  <use href="#hex" x="250" y="222"/>
+  <g transform="translate(250 222)">
+    <rect class="glyph" x="-9" y="-9" width="18" height="18" rx="1.5"/>
+    <rect x="-4" y="-9" width="8" height="18" fill="#2563eb" opacity="0.35"/>
+  </g>
+  <text class="caption" x="250" y="268">pad square → 224×224</text>
 
-  <use href="#db" x="470" y="104"/>
-  <text class="name" x="470" y="113">cache</text>
-  <text class="caption" x="470" y="150">12.5 GB · uint8</text>
+  <!-- personal preprocessing: resize + center crop -->
+  <use href="#hex" x="570" y="222"/>
+  <g transform="translate(570 222)">
+    <path class="glyph" d="M -5 -11 L -5 5 L 11 5"/>
+    <path class="glyph" d="M -11 -5 L 5 -5 L 5 11"/>
+  </g>
+  <text class="caption" x="570" y="268">resize 256 → crop 224</text>
 
-  <path class="edge" d="M 536 104 L 592 104"/>
+  <!-- merge into pool -->
+  <path class="edge" d="M 250 280 C 250 300, 368 284, 380 301"/>
+  <path class="edge" d="M 570 280 C 570 300, 452 284, 440 301"/>
 
-  <use href="#db" x="660" y="104"/>
-  <text class="name" x="660" y="113">pool</text>
-  <text class="caption" x="660" y="150">19.9k ids · 75/25 split</text>
+  <use href="#db" x="410" y="330"/>
+  <text class="name" x="410" y="339">pooled set</text>
 
-  <!-- Personal row -->
-  <use href="#db" x="130" y="192"/>
-  <text class="name" x="130" y="201">Personal</text>
-  <text class="caption" x="130" y="238">98 crops · 4 cats</text>
+  <path class="edge" d="M 410 360 L 410 391"/>
 
-  <path class="edge" d="M 196 192 L 270 192"/>
+  <!-- identity split -->
+  <use href="#hex" x="410" y="420"/>
+  <g transform="translate(410 420)">
+    <path class="glyph" d="M -11 0 L -3 0 L 8 -8 M -3 0 L 8 8"/>
+  </g>
+  <text class="caption" x="410" y="466">split per cat</text>
 
-  <use href="#hex" x="300" y="192"/>
-  <rect x="292" y="184" width="16" height="16" rx="2" class="glyph"/>
-  <text class="caption" x="300" y="238">std 224²</text>
+  <path class="edge" d="M 386 420 L 314 420"/>
+  <path class="edge" d="M 434 420 L 506 420"/>
 
-  <path class="stage-edge" d="M 410 266 L 410 288"/>
+  <use href="#db" x="250" y="420"/>
+  <text class="name" x="250" y="429">train</text>
+  <text class="caption" x="250" y="466">75% of each cat</text>
+
+  <use href="#db" x="570" y="420"/>
+  <text class="name" x="570" y="429">test</text>
+  <text class="caption" x="570" y="466">25% of each cat</text>
+
+  <path class="stage-edge" d="M 410 488 L 410 512"/>
 
   <!-- ==================== 2. REPRESENTATIONS ==================== -->
-  <rect class="panel" x="16" y="292" width="788" height="192" rx="12"/>
-  <circle class="badge" cx="44" cy="317" r="12"/>
-  <text class="badge-num" x="44" y="322">2</text>
-  <text class="panel-title" x="66" y="323">Representations</text>
+  <rect class="panel" x="16" y="516" width="788" height="184" rx="12"/>
+  <circle class="badge" cx="44" cy="541" r="12"/>
+  <text class="badge-num" x="44" y="546">2</text>
+  <text class="panel-title" x="66" y="547">Representations</text>
 
-  <!-- frozen backbone -->
-  <rect class="model" x="80" y="350" width="230" height="44" rx="10"/>
-  <g transform="translate(106 372)" stroke="#64748b" stroke-width="2" stroke-linecap="round">
+  <use href="#db" x="130" y="626"/>
+  <text class="name" x="130" y="635">ImageNet</text>
+  <text class="caption" x="130" y="672">pretrained weights</text>
+
+  <path class="edge" d="M 194 626 C 226 626, 222 594, 252 594"/>
+  <path class="edge" d="M 194 626 C 226 626, 222 658, 252 658"/>
+
+  <!-- frozen backbone: snowflake -->
+  <rect class="model" x="255" y="572" width="240" height="44" rx="10"/>
+  <g transform="translate(281 594)" stroke="#64748b" stroke-width="2" stroke-linecap="round">
     <line x1="-8" y1="0" x2="8" y2="0"/>
     <line x1="-4" y1="-6.9" x2="4" y2="6.9"/>
     <line x1="-4" y1="6.9" x2="4" y2="-6.9"/>
   </g>
-  <text class="name-left" x="126" y="377">ResNet50 <tspan class="muted">frozen</tspan></text>
+  <text class="name-left" x="301" y="599">ResNet50 <tspan class="muted">frozen</tspan></text>
 
-  <!-- layer4-tuned backbone -->
-  <rect class="model-accent" x="80" y="412" width="230" height="44" rx="10"/>
-  <g transform="translate(106 434)">
+  <!-- layer4-tuned backbone: top block highlighted -->
+  <rect class="model-accent" x="255" y="636" width="240" height="44" rx="10"/>
+  <g transform="translate(281 658)">
     <rect x="-8" y="-9" width="16" height="4" rx="1" fill="#2563eb"/>
     <rect x="-8" y="-2" width="16" height="4" rx="1" fill="#cbd5e1"/>
     <rect x="-8" y="5" width="16" height="4" rx="1" fill="#cbd5e1"/>
   </g>
-  <text class="name-left" x="126" y="439">ResNet50 <tspan class="muted">layer4 tuned</tspan></text>
+  <text class="name-left" x="301" y="663">ResNet50 <tspan class="muted">layer4 tuned</tspan></text>
 
-  <path class="edge" d="M 310 372 C 420 372, 430 396, 532 396"/>
-  <path class="edge" d="M 310 434 C 420 434, 430 410, 532 410"/>
+  <path class="edge" d="M 495 594 C 560 594, 556 618, 614 618"/>
+  <path class="edge" d="M 495 658 C 560 658, 556 634, 614 634"/>
 
-  <use href="#db" x="600" y="403"/>
-  <text class="name" x="600" y="412">embeddings</text>
-  <text class="caption" x="600" y="449">2048-d</text>
+  <use href="#db" x="680" y="626"/>
+  <text class="name" x="680" y="635">embeddings</text>
+  <text class="caption" x="680" y="672">2048-dim vectors</text>
 
-  <path class="stage-edge" d="M 410 486 L 410 508"/>
+  <path class="stage-edge" d="M 410 702 L 410 726"/>
 
   <!-- ==================== 3. TRANSFER RECIPES ==================== -->
-  <rect class="panel" x="16" y="512" width="788" height="172" rx="12"/>
-  <circle class="badge" cx="44" cy="537" r="12"/>
-  <text class="badge-num" x="44" y="542">3</text>
-  <text class="panel-title" x="66" y="543">Transfer recipes</text>
+  <rect class="panel" x="16" y="730" width="788" height="184" rx="12"/>
+  <circle class="badge" cx="44" cy="755" r="12"/>
+  <text class="badge-num" x="44" y="760">3</text>
+  <text class="panel-title" x="66" y="761">Transfer recipes</text>
 
-  <rect class="group" x="60" y="560" width="390" height="104" rx="10"/>
+  <rect class="group" x="36" y="778" width="450" height="118" rx="10"/>
 
-  <!-- probe: magnifier -->
-  <use href="#hex" x="145" y="597"/>
-  <circle class="glyph" cx="142" cy="594" r="6"/>
-  <line class="glyph" x1="146.5" y1="598.5" x2="152" y2="604"/>
-  <text class="caption" x="145" y="645">probe</text>
+  <!-- linear probe: magnifier -->
+  <use href="#hex" x="111" y="816"/>
+  <circle class="glyph" cx="108" cy="813" r="6"/>
+  <line class="glyph" x1="112.5" y1="817.5" x2="118" y2="823"/>
+  <text class="label" x="111" y="864">linear probe</text>
+  <text class="caption" x="111" y="882">frozen features</text>
 
   <!-- fine-tune: sliders -->
-  <use href="#hex" x="255" y="597"/>
-  <line class="glyph" x1="245" y1="592" x2="265" y2="592"/>
-  <line class="glyph" x1="245" y1="602" x2="265" y2="602"/>
-  <circle cx="250" cy="592" r="3" fill="#2563eb"/>
-  <circle cx="260" cy="602" r="3" fill="#2563eb"/>
-  <text class="caption" x="255" y="645">fine-tune</text>
+  <use href="#hex" x="261" y="816"/>
+  <line class="glyph" x1="251" y1="811" x2="271" y2="811"/>
+  <line class="glyph" x1="251" y1="821" x2="271" y2="821"/>
+  <circle cx="256" cy="811" r="3" fill="#2563eb"/>
+  <circle cx="266" cy="821" r="3" fill="#2563eb"/>
+  <text class="label" x="261" y="864">fine-tune</text>
+  <text class="caption" x="261" y="882">layer4 only</text>
 
-  <!-- ablate: cross -->
-  <use href="#hex" x="365" y="597"/>
-  <line class="glyph" x1="358" y1="590" x2="372" y2="604"/>
-  <line class="glyph" x1="372" y1="590" x2="358" y2="604"/>
-  <text class="caption" x="365" y="645">ablate</text>
+  <!-- ablation: die = random re-initialisation -->
+  <use href="#hex" x="411" y="816"/>
+  <rect class="glyph" x="402" y="807" width="18" height="18" rx="3"/>
+  <circle cx="406.5" cy="811.5" r="1.8" fill="#2563eb"/>
+  <circle cx="411" cy="816" r="1.8" fill="#2563eb"/>
+  <circle cx="415.5" cy="820.5" r="1.8" fill="#2563eb"/>
+  <text class="label" x="411" y="864">ablation</text>
+  <text class="caption" x="411" y="882">random layer4 → train</text>
 
-  <path class="edge" d="M 450 612 L 516 612"/>
+  <path class="edge" d="M 486 837 L 520 837"/>
 
   <!-- metrics card -->
-  <rect class="model" x="520" y="568" width="270" height="88" rx="10"/>
+  <rect class="model" x="524" y="790" width="266" height="94" rx="10"/>
   <g fill="#2563eb">
-    <rect x="540" y="590" width="4" height="8" rx="1"/>
-    <rect x="547" y="585" width="4" height="13" rx="1"/>
-    <rect x="554" y="580" width="4" height="18" rx="1"/>
+    <rect x="542" y="811" width="4" height="8" rx="1"/>
+    <rect x="549" y="806" width="4" height="13" rx="1"/>
+    <rect x="556" y="801" width="4" height="18" rx="1"/>
   </g>
-  <text class="name-left" x="568" y="597">metrics</text>
-  <rect class="chip" x="540" y="614" width="58" height="26" rx="13"/>
-  <text class="chip-text" x="569" y="632">top-1</text>
-  <rect class="chip" x="606" y="614" width="58" height="26" rx="13"/>
-  <text class="chip-text" x="635" y="632">top-5</text>
-  <rect class="chip" x="672" y="614" width="102" height="26" rx="13"/>
-  <text class="chip-text" x="723" y="632">cross-entropy</text>
+  <text class="name-left" x="570" y="818">retrieval metrics</text>
+  <rect class="chip" x="540" y="838" width="58" height="26" rx="13"/>
+  <text class="chip-text" x="569" y="856">top-1</text>
+  <rect class="chip" x="604" y="838" width="58" height="26" rx="13"/>
+  <text class="chip-text" x="633" y="856">top-5</text>
+  <rect class="chip" x="668" y="838" width="102" height="26" rx="13"/>
+  <text class="chip-text" x="719" y="856">cross-entropy</text>
 
-  <path class="stage-edge" d="M 410 686 L 410 708"/>
+  <path class="stage-edge" d="M 410 916 L 410 940"/>
 
   <!-- ==================== 4. INTERPRETABILITY ==================== -->
-  <rect class="panel" x="16" y="712" width="788" height="172" rx="12"/>
-  <circle class="badge" cx="44" cy="737" r="12"/>
-  <text class="badge-num" x="44" y="742">4</text>
-  <text class="panel-title" x="66" y="743">Interpretability</text>
+  <rect class="panel" x="16" y="944" width="788" height="174" rx="12"/>
+  <circle class="badge" cx="44" cy="969" r="12"/>
+  <text class="badge-num" x="44" y="974">4</text>
+  <text class="panel-title" x="66" y="975">Interpretability</text>
 
-  <rect class="group" x="60" y="760" width="390" height="104" rx="10"/>
+  <!-- per-layer probes: accuracy rising with depth -->
+  <rect class="model" x="122" y="996" width="56" height="56" rx="8"/>
+  <g fill="#2563eb">
+    <rect x="131" y="1034" width="7" height="8" rx="1.5" opacity="0.3"/>
+    <rect x="142" y="1028" width="7" height="14" rx="1.5" opacity="0.5"/>
+    <rect x="153" y="1020" width="7" height="22" rx="1.5" opacity="0.75"/>
+    <rect x="164" y="1008" width="7" height="34" rx="1.5" opacity="0.95"/>
+  </g>
+  <text class="label" x="150" y="1076">per-layer probes</text>
+  <text class="caption" x="150" y="1094">accuracy at each depth</text>
 
-  <!-- CAM (ours): heatmap tile, accented -->
-  <rect class="model-accent" x="117" y="769" width="56" height="56" rx="8"/>
-  <g transform="translate(127 779)" fill="#2563eb">
-    <rect x="0"  y="0"  width="11" height="11" rx="2" opacity="0.15"/>
-    <rect x="12.5" y="0"  width="11" height="11" rx="2" opacity="0.35"/>
-    <rect x="25" y="0"  width="11" height="11" rx="2" opacity="0.15"/>
-    <rect x="0"  y="12.5" width="11" height="11" rx="2" opacity="0.35"/>
+  <!-- CKA: layer-by-layer similarity matrix -->
+  <rect class="model" x="382" y="996" width="56" height="56" rx="8"/>
+  <g transform="translate(390.5 1004.5)" fill="#2563eb">
+    <rect x="0"    y="0"    width="9" height="9" rx="1.5" opacity="0.95"/>
+    <rect x="10.5" y="0"    width="9" height="9" rx="1.5" opacity="0.55"/>
+    <rect x="21"   y="0"    width="9" height="9" rx="1.5" opacity="0.3"/>
+    <rect x="31.5" y="0"    width="9" height="9" rx="1.5" opacity="0.15"/>
+    <rect x="0"    y="10.5" width="9" height="9" rx="1.5" opacity="0.55"/>
+    <rect x="10.5" y="10.5" width="9" height="9" rx="1.5" opacity="0.95"/>
+    <rect x="21"   y="10.5" width="9" height="9" rx="1.5" opacity="0.55"/>
+    <rect x="31.5" y="10.5" width="9" height="9" rx="1.5" opacity="0.3"/>
+    <rect x="0"    y="21"   width="9" height="9" rx="1.5" opacity="0.3"/>
+    <rect x="10.5" y="21"   width="9" height="9" rx="1.5" opacity="0.55"/>
+    <rect x="21"   y="21"   width="9" height="9" rx="1.5" opacity="0.95"/>
+    <rect x="31.5" y="21"   width="9" height="9" rx="1.5" opacity="0.55"/>
+    <rect x="0"    y="31.5" width="9" height="9" rx="1.5" opacity="0.15"/>
+    <rect x="10.5" y="31.5" width="9" height="9" rx="1.5" opacity="0.3"/>
+    <rect x="21"   y="31.5" width="9" height="9" rx="1.5" opacity="0.55"/>
+    <rect x="31.5" y="31.5" width="9" height="9" rx="1.5" opacity="0.95"/>
+  </g>
+  <text class="label" x="410" y="1076">CKA</text>
+  <text class="caption" x="410" y="1094">(centered kernel alignment)</text>
+
+  <!-- Integrated Gradients: per-pixel heat -->
+  <rect class="model" x="642" y="996" width="56" height="56" rx="8"/>
+  <g transform="translate(652 1006)" fill="#2563eb">
+    <rect x="0"    y="0"    width="11" height="11" rx="2" opacity="0.15"/>
+    <rect x="12.5" y="0"    width="11" height="11" rx="2" opacity="0.35"/>
+    <rect x="25"   y="0"    width="11" height="11" rx="2" opacity="0.15"/>
+    <rect x="0"    y="12.5" width="11" height="11" rx="2" opacity="0.35"/>
     <rect x="12.5" y="12.5" width="11" height="11" rx="2" opacity="0.95"/>
-    <rect x="25" y="12.5" width="11" height="11" rx="2" opacity="0.55"/>
-    <rect x="0"  y="25" width="11" height="11" rx="2" opacity="0.15"/>
-    <rect x="12.5" y="25" width="11" height="11" rx="2" opacity="0.55"/>
-    <rect x="25" y="25" width="11" height="11" rx="2" opacity="0.25"/>
+    <rect x="25"   y="12.5" width="11" height="11" rx="2" opacity="0.55"/>
+    <rect x="0"    y="25"   width="11" height="11" rx="2" opacity="0.15"/>
+    <rect x="12.5" y="25"   width="11" height="11" rx="2" opacity="0.55"/>
+    <rect x="25"   y="25"   width="11" height="11" rx="2" opacity="0.25"/>
   </g>
-  <text class="caption-accent" x="145" y="848">CAM (ours)</text>
-
-  <!-- Grad-CAM: heatmap tile -->
-  <rect class="model" x="227" y="769" width="56" height="56" rx="8"/>
-  <g transform="translate(237 779)" fill="#2563eb">
-    <rect x="0"  y="0"  width="11" height="11" rx="2" opacity="0.55"/>
-    <rect x="12.5" y="0"  width="11" height="11" rx="2" opacity="0.95"/>
-    <rect x="25" y="0"  width="11" height="11" rx="2" opacity="0.35"/>
-    <rect x="0"  y="12.5" width="11" height="11" rx="2" opacity="0.35"/>
-    <rect x="12.5" y="12.5" width="11" height="11" rx="2" opacity="0.55"/>
-    <rect x="25" y="12.5" width="11" height="11" rx="2" opacity="0.15"/>
-    <rect x="0"  y="25" width="11" height="11" rx="2" opacity="0.15"/>
-    <rect x="12.5" y="25" width="11" height="11" rx="2" opacity="0.15"/>
-    <rect x="25" y="25" width="11" height="11" rx="2" opacity="0.15"/>
-  </g>
-  <text class="caption" x="255" y="848">Grad-CAM</text>
-
-  <!-- LIME: superpixel tile -->
-  <rect class="model" x="337" y="769" width="56" height="56" rx="8"/>
-  <g transform="translate(347 779)">
-    <path d="M 0 0 L 20 0 L 14 16 L 0 20 Z" fill="#2563eb" opacity="0.85"/>
-    <path d="M 20 0 L 36 0 L 36 14 L 14 16 Z" fill="#2563eb" opacity="0.2"/>
-    <path d="M 0 20 L 14 16 L 18 36 L 0 36 Z" fill="#2563eb" opacity="0.2"/>
-    <path d="M 14 16 L 36 14 L 36 36 L 18 36 Z" fill="#2563eb" opacity="0.55"/>
-    <path d="M 0 20 L 14 16 L 36 14 M 14 16 L 18 36 M 20 0 L 14 16" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-  </g>
-  <text class="caption" x="365" y="848">LIME</text>
-
-  <path class="edge" d="M 450 812 L 516 812"/>
-
-  <!-- the guiding question -->
-  <rect class="question" x="520" y="780" width="270" height="64" rx="12"/>
-  <circle cx="550" cy="812" r="15" fill="#2563eb"/>
-  <text x="550" y="818" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">?</text>
-  <text class="question-text" x="578" y="807">Where does a match</text>
-  <text class="question-text" x="578" y="827">come from?</text>
+  <text class="label" x="670" y="1076">Integrated Gradients</text>
+  <text class="caption" x="670" y="1094">per-pixel attribution</text>
 
   <!-- ==================== LEGEND ==================== -->
-  <g transform="translate(0 912)">
-    <g transform="translate(176 0)">
+  <g transform="translate(36 1146)">
+    <g transform="translate(46 0)">
       <path class="cyl" d="M -13 -6 L -13 6 A 13 3.5 0 0 0 13 6 L 13 -6 Z"/>
       <ellipse class="cyl" cx="0" cy="-6" rx="13" ry="3.5"/>
     </g>
-    <text class="legend-text" x="197" y="4">stored data</text>
+    <text class="legend-text" x="67" y="4">stored data</text>
 
-    <path class="hex" d="M 336 -12 L 346.4 -6 L 346.4 6 L 336 12 L 325.6 6 L 325.6 -6 Z"/>
-    <text class="legend-text" x="356" y="4">compute</text>
+    <path class="hex" d="M 170 -12 L 180.4 -6 L 180.4 6 L 170 12 L 159.6 6 L 159.6 -6 Z"/>
+    <text class="legend-text" x="190" y="4">compute</text>
 
-    <rect class="model" x="460" y="-9" width="30" height="18" rx="5"/>
-    <text class="legend-text" x="498" y="4">model / output</text>
+    <rect class="model" x="270" y="-9" width="30" height="18" rx="5"/>
+    <text class="legend-text" x="308" y="4">model / output</text>
 
-    <path class="edge" d="M 610 0 L 640 0"/>
-    <text class="legend-text" x="648" y="4">flow</text>
+    <path class="edge" d="M 424 0 L 454 0"/>
+    <text class="legend-text" x="462" y="4">flow</text>
+
+    <line x1="516" y1="-10" x2="516" y2="10" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text class="legend-text" x="534" y="4"><tspan class="legend-strong">layer4</tspan> = last of ResNet50's 4 blocks</text>
   </g>
 </svg>
 

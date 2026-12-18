@@ -182,8 +182,19 @@ def finetune(epochs=5, reset_layer4=False, seed=0):
         model.layer4.train()
         return torch.cat(hits).float().mean().item()
 
-    log(f"epoch 0: test acc {accuracy():.4f} (head only, before training)", handle)
-    for epoch in range(epochs):
+    # preemption restarts the container from scratch, so pick up where the last
+    # periodic checkpoint left off instead of retraining from epoch 0
+    resume = max((DATA / "checkpoints").glob(f"finetune-{tag}-e*.pt"),
+                 key=lambda q: int(q.stem.split("-e")[-1]), default=None)
+    start = 0
+    if resume is not None:
+        saved = torch.load(resume, map_location=device, weights_only=False)
+        model.layer4.load_state_dict(saved["layer4"])
+        head.load_state_dict(saved["head"])
+        start = int(resume.stem.split("-e")[-1])
+        log(f"resumed {resume.name} at epoch {start}", handle)
+    log(f"epoch {start}: test acc {accuracy():.4f}", handle)
+    for epoch in range(start, epochs):
         for xb, yb in batches(train_idx, y_train):
             opt.zero_grad()
             loss = nn.functional.cross_entropy(head(model(xb)), yb)

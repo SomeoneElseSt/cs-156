@@ -49,19 +49,19 @@
 Minerva University\par
 CS156: Machine Learning\par
 Prof. Watson\par
-December 17, 2026\par
+December 18, 2026\par
 \end{center}
 
 \newpage
 \section*{\assignmenttitle}
 
 \subsection*{Overview}
-In my previous assignment, I designed a cat classification pipeline for my four cats (Figure 1). Consumer photo apps (e.g., Google Photos, Apple Photos) have long struggled to tell them apart: sometimes they compile montages labeled with one cat's name that actually show its sibling. I am building a classifier that can tell them apart better than these apps do.
+In my previous assignment (Triana, 2026), I designed a cat classification pipeline for my four cats (Figure 1). Consumer photo apps (e.g., Google Photos, Apple Photos) have long struggled to tell them apart: sometimes they compile montages labeled with one cat's name that actually show its sibling. I am building a classifier that can tell them apart better than these apps do.
 
 Concretely, given an input image $I$ containing cats $C$, I aim to minimize the number of wrongly classified cats.
 
 \begin{figure}[H]
-{\raggedright\textbf{Figure 1}\\\textit{Reference Photographs of the Four Cats Used in This Study}\par}
+{\raggedright\textbf{Figure 1}\\\textit{Reference Photographs of the Four Cats}\par}
 \vspace{4pt}
 \centering
 \includegraphics[height=5.6cm]{assets/cat1.jpg}\hfill
@@ -72,7 +72,7 @@ Concretely, given an input image $I$ containing cats $C$, I aim to minimize the 
 {\raggedright\footnotesize \textit{Note.} Cats 1 and 2 are tabby siblings; Cats 3 and 4 are gray-and-white Domestic Shorthair siblings.\par}
 \end{figure}
 
-Most of my attempts were only mildly successful. I found that pretrained features worked best: a frozen ResNet50 with one-shot nearest vector matching reached 66.3\% accuracy (F1 0.656) across all 98 crops, while a supervised head trained on top of it reached 70.0\% on 20 held-out crops. In this assignment I extend this work. Noticing that pretrained networks performed best, I try different transfer learning recipes on ResNet50 (He et al., 2016): (1) a probe on top of frozen ResNet50 features, (2) fine-tuning later layers, and (3) ablating later layers. I do this using the Individual Cats in the Wild (ICW) dataset (Hu et al., 2026), which consists of 19,877 individual cats distributed across 82,791 images. I then perform an interpretability analysis on the best-performing method to understand exactly what it learned in order to tell cats apart.
+Most of my attempts in the previous assignment were only mildly successful. I found that pretrained features worked best: a frozen ResNet50 with one-shot nearest vector matching reached 66.3\% accuracy (F1 0.656) across all 98 crops, while a supervised head trained on top of it reached 70.0\% on 20 held-out crops. In this assignment I extend this work. Noticing that pretrained networks performed best, I try different transfer learning recipes on ResNet50 (He et al., 2016) to teach it how to differenciate between cats: (1) a probe on top of frozen ResNet50 features, (2) fine-tuning later layers, and (3) ablating later layers. I do this using the Individual Cats in the Wild (ICW) dataset (Hu et al., 2026), which consists of 19,877 individual cats distributed across 82,791 images. I then perform an interpretability analysis on each resulting artifact to understand what it was using to tell cats apart. 
 
 % 1. High-level explanation of the clever thing you're trying to do (1-2 paragraphs, optional 1-2 images).
 % Hook: four cats, siblings that look alike, consumer photo apps can't tell them apart.
@@ -87,13 +87,13 @@ Most of my attempts were only mildly successful. I found that pretrained feature
 {\raggedright\textbf{Figure 2}\\\textit{End-to-End Pipeline Architecture}\par}
 \vspace{4pt}
 \centering
-\includegraphics[height=0.80\textheight,keepaspectratio]{assets/pipeline.png}
+\includegraphics[height=0.88\textheight,keepaspectratio]{assets/pipeline.png}
 \end{figure}
 \clearpage
 
 \subsection*{Data Ingestion and Preprocessing}
 
-This dataset is great in that it's huge. However, due to how the authors designed it, it doesn't work for supervised learning, as labels do not repeat across the training and test sets. Therefore, I decided to undo this by ignoring the official split altogether: I pool all 82,791 images into a single object, keeping each image's identity label (1 identity = 1 unique cat in the dataset), and draw my own splits from that pool. Concretely, I sample identities and split each identity's images 75\% into training and 25\% into testing, so that the same cat appears on both sides.
+This dataset is great in that it's huge. However, due to how the authors designed it, it doesn't work for supervised learning, as labels do not mix across the training and test sets. Therefore, I decided to undo this by ignoring the official split altogether: I pool all 82,791 images into a single object, keeping each image's identity label (1 identity = 1 unique cat in the dataset), and draw my own splits from that pool (as shown in 'Data' in Figure 2). Concretely, I sample identities and split each identity's images 75\% into training and 25\% into testing, so that the same cat appears on both sides.
 
 I thought it a good idea to visualize some of the images as they come out of the dataset (Figure 3), and then after the standard ResNet50 processing, because the latter usually crops in the center, which might cut off important information.
 
@@ -113,7 +113,7 @@ Running these same 20 images through \texttt{ResNet50\_Weights.DEFAULT.transform
 \includegraphics[width=\textwidth]{assets/nb_sample_standard.png}
 \end{figure}
 
-To avoid this, I paste each image onto a black square canvas before resizing (Figure 5): keeping the image's proportions lets that square be resized to 224 without cutting anything off, and conveniently the dataset's background is already black, so the padding blends in. This rescaling does lower the effective resolution, but that is expected, especially considering ResNet compresses the image anyway.
+To avoid this, I paste each image onto a black square canvas before resizing (see an example in Figure 5): keeping the image's proportions lets that square be resized to 224 without cutting anything off, and conveniently the dataset's background is already black, so the padding blends in. This rescaling does lower the effective resolution, but that is expected, especially considering ResNet compresses the image anyway.
 
 \begin{figure}[H]
 {\raggedright\textbf{Figure 5}\\\textit{Center Crop Versus Padding on the Worst Aspect Ratio in a Shard}\par}
@@ -127,7 +127,9 @@ For my own four cats I reuse the 98 labeled crops from the previous assignment. 
 \subsection*{Code Repository}
 All code, notebooks, helper scripts and environment manifests for this project are available in the GitHub repository at \url{https://github.com/SomeoneElseSt/cs-156/tree/master/assignment-3} (or click \href{https://github.com/SomeoneElseSt/cs-156/tree/master/assignment-3}{\underline{here}}).
 
-The repository includes the executed notebook (\texttt{implementation.ipynb}) with all intermediate outputs and plots, the pipeline diagram source (\texttt{pipeline.html}), the Modal training app (\texttt{modal\_app.py}), and the source of this report (\texttt{assignment-3.tex}). Dataset caches and personal photos in \texttt{data/} are excluded via \texttt{.gitignore}.
+The repository includes the executed notebook (\texttt{implementation.ipynb}) with all intermediate outputs and plots, the pipeline diagram source (\texttt{pipeline.html}), the Modal training app (\texttt{modal\_app.py}), the cached Astra results (\texttt{results/astra\_results.json}), and the source of this report (\texttt{assignment-3.tex}). Dataset caches and personal photos in \texttt{data/} are excluded via \texttt{.gitignore}.
+
+In order to speed up training of my model, I got two GPUs on the compute platform Modal: two NVIDIA A10 GPUs that I used for training the models, which I describe below. As Modal doesn't accept Jupyter notebooks, I asked my AI model to handle all the overhead in setting this up, from which it made the \texttt{modal\_app.py} artifact (more on this in the AI statement).
 
 \subsection*{Model and Algorithmic Formulation}
 
@@ -153,44 +155,152 @@ Because the backbone is frozen, the probe has only $2048 \times C$ parameters an
 \hat{y}(x) = \arg\max_{c \in \{1, \dots, 4\}} \frac{z \cdot r_c}{\lVert z \rVert_2 \, \lVert r_c \rVert_2}.
 \end{equation}
 
+\textbf{Looking inside ResNet.} I apply three tools to the same 500-identity split to see what's going on inside the network. First, per-layer probes: the same linear probe from Equations~(2) and~(3), but fitted separately on the pooled output of each stage $z^{(\ell)}$, $\ell \in \{1, \dots, 4\}$, which shows at which depth identity becomes linearly decodable. Second, centered kernel alignment (CKA) compares two representation matrices $X$ and $Y$ (in this case the same images after having gone through the base, layer4-trained and layer4-ablated networks pairwise) by how well their Gram matrices agree after centering the columns:
+\begin{equation}
+\mathrm{CKA}(X, Y) = \frac{\lVert X^\top Y \rVert_F^2}{\lVert X^\top X \rVert_F \, \lVert Y^\top Y \rVert_F},
+\end{equation}
+where 1 means the two representations differ only by rotation or scaling, and 0 means they are unrelated. As I understand it, CKA serves as a proxy for the similarity between how two networks see an image, using the cosine similarity between the two matrices. I expect the biggest difference between the base and layer4-trained networks versus the layer4-ablated network, which will have changed its later representations the most. Third, Integrated Gradients, which attributes a prediction back to the pixels that influenced it most by integrating the gradient along the path from a baseline $x'$ (a black image, which in this case matches the masked background) to the input,
+\begin{equation}
+\mathrm{IG}_i(x) = (x_i - x'_i) \int_0^1 \frac{\partial f\left(x' + \alpha (x - x')\right)}{\partial x_i} \, d\alpha,
+\end{equation}
+Due to working in embedding space, the score $f$ is the cosine similarity of the embedding of image $x$ and that of one of the reference photos. Given the space is discrete, the integral is approximated with a Riemann sum averaging the gradient along $K$ steps.
+
 \textbf{VLM baseline.} Last, I've recently read that OpenAI's GPT-6.3 Astra is quite good at visual understanding, so I thought it fun to run it against all of my original images: the prompt hands it the four reference photos and asks it to label an unseen crop. I calculated its accuracy as the share of crops it labels with the correct cat,
 \begin{equation}
 \mathrm{acc} = \frac{1}{N} \sum_{i=1}^{N} \mathbf{1}\left[\hat{y}_i = y_i\right],
 \end{equation}
 where $\hat{y}_i$ is the label the model gives crop $i$ and $y_i$ the true one.
 
-\subsection*{Novel Technique: Interpretability at Scale}
-% 4. The novel technique, described and explained properly (diagrams + equations).
-% - Current draft: probe-weighted class activation map vs. Grad-CAM (Selvaraju et al., 2017).
-% - Alternatives from feedback: LIME, style transfer.
-% - Equations: CAM, Grad-CAM weights (global-average-pooled gradients), LIME local surrogate.
+
+
 
 \subsection*{Model Learning and Final Performance}
-% Training protocol, hyperparameters, CV, and final metrics (CE, accuracy, top-k).
-% Results tables and figures.
+
+As a reference, Figure 6 shows the confusion matrix of the frozen ResNet50 on my personal set: 66.3\% accuracy (macro $F_1$ 0.656).
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 6}\\\textit{Frozen ResNet50 Confusion Matrix on the Personal Set}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.55\textwidth]{assets/fig_base_confusion.png}
+\end{figure}
+
+Fine-tuning layer4 on ICW does not transfer back to my cats. Both runs reach around 30\% closed-set accuracy over ICW's 19,877 identities (31.9\% when layer4 is trained as shipped, 29.5\% when it is reinitialized first), but on the personal set they fall to 49.0\% and 36.7\% (Figures 7 and 8) - both below the frozen ResNet50 baseline. The loss curves show why: the training loss drops to $10^{-3}$ within about 20 epochs and stays there, so the network memorized the cats in the dataset, while ICW test accuracy stalls near 30\% from roughly epoch 30 onward. The trained layer4 is specializing to ICW identities rather than learning general cat features that would carry over.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 7}\\\textit{Layer4-Trained Model: Training Loss and Personal-Set Confusion Matrix}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/fig_pretrained_learning.png}
+\end{figure}
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 8}\\\textit{Layer4-Ablated (Random-Init) Model: Training Loss and Personal-Set Confusion Matrix}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/fig_random_learning.png}
+\end{figure}
+
+\begin{table}[H]
+{\raggedright\textbf{Table 2}\\\textit{Comparison of the Three Backbones on the Personal Set (98 Crops, Nearest Reference Matching)}\par}
+\vspace{4pt}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Backbone & Accuracy & Macro $F_1$ \\
+\midrule
+Frozen ResNet50 & \textbf{66.3\%} & \textbf{0.656} \\
+Layer4 trained & 49.0\% & 0.395 \\
+Layer4 ablated (random init) & 36.7\% & 0.353 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \subsection*{Comparison Conditions}
 % Apples-to-apples comparison of everything tried so far, as in A2:
 % - ResNet50 + probes vs. DINOv2 vs. DINOv3
 % - A2 personal-data numbers vs. scaled-data numbers (same metric, same protocol)
+As a first result, I ran GPT-6.3 Astra on the personal set. Given the four reference photos and one crop at a time, it reached an accuracy of 79.6\% (78 of 98 crops), well above the frozen ResNet50 nearest-match baseline of 66.3\%. It was strongest on the gray-and-white pair, with an $F_1$ of 0.897 for Cat 3 and 0.950 for Cat 4, and weakest on the tabbies, where it split Cat 1 almost evenly: 16 correct, 9 labeled as Cat 2 and 4 as Cat 3. Cat 2 was its second-weakest class ($F_1$ 0.708), mostly because 4 of its 21 crops were labeled Cat 1. In other words, the model rarely confuses a tabby with a shorthair; almost all of its errors are between siblings of the same coat type, which, interestingly, is the same distinction that the small CNN also found hardest.
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 9}\\\textit{GPT-6.3 Astra Confusion Matrix on the Personal Set}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=0.55\textwidth]{assets/fig_astra_confusion.png}
+\end{figure}
+
+
+\textbf{Looking inside the networks.} The per-layer probes (Table 3) show that identity information concentrates in the later stages: layer1 reaches only 16.8\%, layer2 37.0\%, layer3 43.9\%, and layer4 43.0\% on the base network. Fine-tuning layer4 raises its probe accuracy to 54.8\%, and re-initializing it first raises it further to 65.0\%. That last number needs care: both fine-tuned backbones saw all 19,877 identities during training, including the 500 probed here, so part of their layer4 advantage is memorization rather than a better representation.
+
+\begin{table}[H]
+{\raggedright\textbf{Table 3}\\\textit{Per-Stage Linear-Probe Accuracy (500 Identities, 75/25 Split)}\par}
+\vspace{4pt}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Backbone & layer1 & layer2 & layer3 & layer4 \\
+\midrule
+Frozen ResNet50 & 16.8\% & 37.0\% & 43.9\% & 43.0\% \\
+Layer4 trained & 16.8\% & 37.0\% & 43.9\% & 54.8\% \\
+Layer4 ablated & 16.8\% & 37.0\% & 43.9\% & 65.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+CKA (Figure 10) tells a complementary story. Layers 1--3 are identical across models, while layer4 diverges from the base network about equally whether it was trained (0.33) or ablated first (0.32), and the two fine-tuned models still agree with each other at 0.50. Re-initializing layer4 didn't make the final representation different from the base one than ordinary fine-tuning did, contrary to what I believed would happen. 
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 10}\\\textit{CKA Between Backbones, Stage by Stage}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/fig_cka.png}
+\end{figure}
+
+Integrated Gradients is interestingly informative. In Figure 11, the match between one Cat 1 crop and its reference photo happens due to the cat's ears and fur texture rather than their face, counterintuitively. The ablated model is especially noisy. Looking cl
+
+\begin{figure}[H]
+{\raggedright\textbf{Figure 11}\\\textit{Integrated Gradients for a Cat 1 Match, Base vs.\ Trained vs.\ Ablated}\par}
+\vspace{4pt}
+\centering
+\includegraphics[width=\textwidth]{assets/fig_ig.png}
+\end{figure}
 
 \subsection*{Discussion}
-% What scaled, what did not, what the interpretability maps reveal,
-% limitations (breed vs. identity labels, non-commercial data license), and takeaways.
+
+The report is unsatisfyingly conclusive. Training the model further seems to have induced it to memorize ICW rather than learning general cat features that carry over. Though equally, the base ResNet50 itself isn't highly interpretable and doesn't seem to be working with "intuitive" features either. I did this assignment very close to its deadline and would have done the following had I had more time:
+\begin{enumerate}[leftmargin=*, noitemsep, topsep=2pt]
+    \item Throw more parameters into the mix as well as more data. There is no point to having more data if it can not be fit into more parameters and vice versa. The scaling law literature is clear about this, showing a power-law (close to linear in a log-log plot) decrease in loss with both model size and dataset size. Kaplan et al. (2020) showed the gains from one shrink unless the other grows in unison. I think practically that would've looked like adding more layers horizontally, training on more layers rather than just layer 4, or training on a bigger pre-trained model.
+    \item I would have also liked to do some interpretability analysis on GPT-6.3 Astra. It was surprisingly accurate considering it only had a single example for each cat. I would have occluded parts of the image and varied its resolution to get a sense of what exactly was driving performance (considering I don't have access to the model's weights). I might do this in the future as an experiment.
+\end{enumerate}
 
 \newpage
 \section*{References}
 % APA 7, hanging indent (same block as A2).
 \begin{flushleft}
-\setlength{\parindent}{-0.5in}
-\setlength{\leftskip}{0.5in}
+\setlength{\parindent}{0pt}
+\setlength{\hangindent}{0.5in}
+\setlength{\hangafter}{1}
 He, K., Zhang, X., Ren, S., \& Sun, J. (2016). Deep residual learning for image recognition. \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}
 
 Hu, Z., Shang, Y., Yang, H., Hu, Q., \& Li, Y. (2026). \textit{MeowID: A dual-expert retrieval system for individual cat identification} [Dataset: Individual Cats in the Wild]. Hugging Face. \url{https://huggingface.co/datasets/RicePasteM/ICW}
+
+Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., Gray, S., Radford, A., Wu, J., \& Amodei, D. (2020). \textit{Scaling laws for neural language models}. arXiv. \url{https://arxiv.org/abs/2001.08361}
+
+Triana, S. (2026). \textit{Individual cat identification from personal photos using unsupervised representations and transfer learning} [Assignment 2, CS156: Machine Learning, Minerva University].
 \end{flushleft}
 
 \newpage
 \section*{AI Statement}
 % Disclose how generative AI tools were used in the development of this assignment.
+
+I wasn't familiar with interpretability methods and thus discussed some with an LLM. I chose to try:
+\begin{itemize}[noitemsep, topsep=2pt]
+    \item per-layer linear probes, to see at which stage identity becomes linearly decodable,
+    \item centered kernel alignment (CKA), to measure how the fine-tuned representation compares to the base one, and
+    \item Integrated Gradients, for per-pixel attribution of a match.
+\end{itemize}
+
+I also had my AI model set up the Modal training app (the container, GPU, checkpointing and logging), since Modal does not run notebooks directly.
 
 \end{document}
